@@ -4,9 +4,9 @@ import {pass,uv,uniform,vec2,vec3,vec4,float,mix,luminance,smoothstep,fract,sin,
 // cada filtro: saturação, contraste, cor das sombras, cor das luzes
 const FILTROS=[[1.15,1.04,[.98,1,1.03],[1.03,1.01,.98]]];
 export function criarCinema(R,scene,cam){
- const giro=uniform(new THREE.Vector2()),zoom=uniform(0),tempo=uniform(0),dano=uniform(0),prontos=new Map();
+ const giro=uniform(new THREE.Vector2()),zoom=uniform(0),tempo=uniform(0),dano=uniform(0),prontos=new Map();let cena=null;
  function montar(nivel,filtro){
-  const tex=pass(scene,cam).getTextureNode(),centro=uv().sub(.5),[sat,con,sombra,claro]=FILTROS[filtro]??FILTROS[0];
+  const tex=(cena??=pass(scene,cam)).getTextureNode(),centro=uv().sub(.5),[sat,con,sombra,claro]=FILTROS[filtro]??FILTROS[0];
   const amostras=nivel>=4?8:nivel===3?4:1;let cor;
   if(amostras>1){
    // o centro fica nítido: o borrão radial só cresce nas bordas

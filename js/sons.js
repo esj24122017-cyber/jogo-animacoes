@@ -13,7 +13,7 @@ export function criarSons(){
  function em(n,x,z,E,yaw,vol,vel=1){if(!B[n])return;const dx=x-E[0],dz=z-E[2],d=Math.hypot(dx,dz)||1;
   fonte(n,vol/(1+d*.22),vel,Math.max(-1,Math.min(1,(dx*Math.cos(yaw)-dz*Math.sin(yaw))/d))*.8,Math.max(900,14000/(1+d*.35))).s.start()}
  // som contínuo com volume ajustável
- function continuo(n,vol){if(!B[n])return;let l=laco[n];if(!l){if(vol<=0)return;l=laco[n]=fonte(n,0,1);l.s.loop=true;l.s.start()}l.g.gain.setTargetAtTime(vol,ac.currentTime,.2)}
+ function continuo(n,vol){if(!B[n])return;let l=laco[n];if(!l){if(vol<=0)return;l=laco[n]=fonte(n,0,1);l.s.loop=true;l.s.start()}vol=Math.round(vol*50)/50;if(l.v!==vol){l.v=vol;l.g.gain.setTargetAtTime(vol,ac.currentTime,.2)}}
  const sorteia=(n,q)=>n+(1+Math.random()*q|0);
  let ruido=null;
  function tiro([n,vel,hz,grave]){if(!ac)return;toca(n,.6,vel);const t=ac.currentTime;

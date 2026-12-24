@@ -13,6 +13,7 @@ export function criarExtras(S){
  const raiz=document.createElement('div');raiz.id='ex';raiz.innerHTML='<div class="el" style="top:0"></div><div class="el" style="bottom:0"></div><div id="ev"></div><div id="ed"></div><div id="er"></div><div id="eh">✕</div><div id="ebu"></div><div id="ei"></div><div id="eb"></div><div id="et"></div>';document.body.append(raiz);
  const $=i=>document.getElementById(i),txt=(i,v)=>{const e=$(i);if(e.textContent!==v)e.textContent=v};
  const pisca=(i,ms,de=1)=>$(i).animate([{opacity:de},{opacity:0}],ms);
+ const faixas=[...raiz.querySelectorAll('.el')],est=(e,k,v)=>{const m=e._m??={};if(m[k]!==v)e.style[k]=m[k]=v};
  let fila=0;const aviso=(m,cor='#fff')=>{const e=document.createElement('div');e.textContent=m;e.style.color=cor;$('eb').append(e);e.animate([{opacity:0,scale:1.4},{opacity:1,scale:1,offset:.1},{opacity:1,offset:.75},{opacity:0}],1800).onfinish=()=>e.remove();if($('eb').children.length>3)$('eb').firstChild.remove()};
  let serie,multi,ultimo,cabecas,mortes,abates,alvoD,vida,voo,tm_,matador=-1,tMorte,folego=1,pulm=4,inicio,seg,mudo=0;
  const reset=()=>{serie=multi=ultimo=cabecas=mortes=abates=alvoD=voo=tMorte=0;vida=100;matador=-1;inicio=performance.now()};reset();
@@ -50,14 +51,14 @@ export function criarExtras(S){
    if(j>=0){const x=E[j]-E[0],z=E[j+2]-E[2];$('ed').style.rotate=Math.atan2(x*Math.cos(yaw)-z*Math.sin(yaw),-x*Math.sin(yaw)-z*Math.cos(yaw))+'rad';pisca('ed',900,.9)}vib(60)}
   if(hp>0&&vida<=0){voo=cfg.cine?1:0;matador=-1;tMorte=0;aviso('De volta à arena')}
   vida=hp;
-  $('ev').style.opacity=hp>0&&hp<35?(35-hp)/35*(.55+.25*Math.sin(c.t*.008)):0;
-  const morto=hp<=0;for(const e of raiz.querySelectorAll('.el'))e.style.height=morto&&cfg.cine?'9vh':'0';
+  est($('ev'),'opacity',hp>0&&hp<35?((35-hp)/35*(.55+.25*Math.sin(c.t*.008))).toFixed(2):'0');
+  const morto=hp<=0;for(const e of faixas)est(e,'height',morto&&cfg.cine?'9vh':'0');
   // cena de morte: a câmera procura quem te eliminou
   if(morto&&cfg.cine&&ph===2){tMorte+=dt;const r=c.linha(matador);if(r&&tMorte>.9){qa.copy(cam.quaternion);cam.lookAt(r[0],r[1]+.6,r[2]);qb.copy(cam.quaternion);cam.quaternion.copy(qa).slerp(qb,Math.min(1,(tMorte-.9)*1.5));cam.updateMatrixWorld();mexeu=true}}
   // retorno: a câmera desce até os olhos, sem atravessar o teto
   if(voo>0&&hp>0){voo=Math.max(0,voo-dt*1.4);const teto=parede?parede(o.copy(cam.position),d.set(0,1,0),4):4,k=voo*voo;cam.position.y+=k*Math.max(0,teto-.15);cam.rotation.set(pitch-k*1.1,yaw,0);cam.updateMatrixWorld();mexeu=true}
   // anel de recarga e avisos de munição
-  $('er').style.background=c.rl==null?'none':`conic-gradient(#fff ${c.rl*360}deg,#fff3 0)`;
+  est($('er'),'background',c.rl==null?'none':`conic-gradient(#fff ${c.rl*360|0}deg,#fff3 0)`);
   // bússola, distância da mira e informações
   const g=((-yaw*180/Math.PI)%360+360)%360,p=['N','NE','L','SE','S','SO','O','NO'],i=Math.round(g/45)%8;
   d.set(-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));o.set(E[0],E[1]+.8,E[2]);

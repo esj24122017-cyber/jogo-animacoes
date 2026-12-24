@@ -23,8 +23,8 @@ export function criarArsenal(scene,S,explodir,facada){
  // física: testa cada eixo separado; bateu, quica
  const eixo=new THREE.Vector3();
  function voar(p,v,dt,parede){v.y-=9*dt;for(const k of['x','y','z']){const d=v[k]*dt;if(!d)continue;eixo.set(0,0,0)[k]=Math.sign(d);const m=Math.abs(d)+.05;if(parede&&parede(p,eixo,m)<m){v.multiplyScalar(.75);v[k]*=-.6}else p[k]+=d}}
- const bola=new THREE.SphereGeometry(.05,8,6),casco=new THREE.MeshBasicMaterial({color:0x2f4a22}),vivas=[];
- function solta(p,v,dono,tempo){const m=new THREE.Mesh(bola,casco);m.position.copy(p);scene.add(m);vivas.push({m,v,dono,t:tempo})}
+ const bola=new THREE.SphereGeometry(.05,8,6),casco=new THREE.MeshBasicMaterial({color:0x2f4a22}),vivas=[],livres=[];
+ function solta(p,v,dono,tempo){const m=livres.pop()||new THREE.Mesh(bola,casco);m.position.copy(p);scene.add(m);vivas.push({m,v,dono,t:tempo})}
  // clarão e estilhaços reaproveitados
  const luz=new THREE.MeshBasicMaterial({color:0xffb347,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
  const fogo=new THREE.Mesh(new THREE.SphereGeometry(1,16,10),luz);fogo.visible=false;scene.add(fogo);
@@ -47,11 +47,11 @@ export function criarArsenal(scene,S,explodir,facada){
     if(alvo<0||m<3||Math.random()>.35)continue;const t=.9,err=()=>(Math.random()-.5)*1.4;p.set(E[k],E[k+1]+.75,E[k+2]);
     solta(p,new THREE.Vector3((E[alvo]-E[k]+err())/t,(E[alvo+1]-E[k+1]-.6)/t+4.5*t,(E[alvo+2]-E[k+2]+err())/t),i,1.6);S.em('troca',E[k],E[k+2],E,c.yaw,2,.6);esperaNpc=10;break}}
   for(let i=vivas.length-1;i>=0;i--){const g=vivas[i];voar(g.m.position,g.v,dt,parede);if((g.t-=dt)>0)continue;
-   const onde=g.m.position;scene.remove(g.m);vivas.splice(i,1);const ids=explodir(onde,g.dono);if(!g.dono)ultG=[ids,performance.now()];
+   const onde=g.m.position;scene.remove(g.m);livres.push(g.m);vivas.splice(i,1);const ids=explodir(onde,g.dono);if(!g.dono)ultG=[ids,performance.now()];
    chama=1;fogo.position.copy(onde);for(const s of cacos){s.m.position.copy(onde);s.v.set(Math.random()-.5,Math.random()*.8,Math.random()-.5).multiplyScalar(9)}}
   if(chama>0){chama=Math.max(0,chama-dt*1.8);const k=1-chama;fogo.visible=chama>.55;fogo.scale.setScalar(.2+k*2.5);luz.opacity=chama;
    for(const s of cacos){s.m.visible=chama>0;s.v.y-=12*dt;s.m.position.addScaledVector(s.v,dt)}}
-  const h=$('menu').hidden?`${icone('granada',18).repeat(qtd)||'Sem granadas'} ${botoes.length?'':'<b>G</b> &nbsp; '+icone('faca',18)+' <b>Q</b>'} ${modo?'&nbsp; '+$('modo').options[modo].text:''}`:'';if(h!==antes)info.innerHTML=antes=h}
+  const chave=[$('menu').hidden,qtd,modo].join();if(chave!==antes){antes=chave;info.innerHTML=$('menu').hidden?`${icone('granada',18).repeat(qtd)||'Sem granadas'} ${botoes.length?'':'<b>G</b> &nbsp; '+icone('faca',18)+' <b>Q</b>'} ${modo?'&nbsp; '+$('modo').options[modo].text:''}`:''}}
  const boom=onde=>{chama=1;fogo.position.copy(onde);for(const s of cacos){s.m.position.copy(onde);s.v.set(Math.random()-.5,Math.random()*.8,Math.random()-.5).multiplyScalar(9)}};
  function abate(id){const t=performance.now();abates++;serie++;if(abates%2===0)qtd=Math.min(3,qtd+1);
   soma('abates');if((feito.serie||0)<serie)soma('serie',serie);

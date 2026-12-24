@@ -7,16 +7,21 @@ const MIN=[7,1,.7,8,1,.7,13,9,.75,14,10,.75,2,0,.9,11,12,.7];
 const acha=(o,re)=>{let r;o.traverse(x=>{if(!r&&x.isBone&&re.test(x.name))r=x});return r};
 export function criarFisica(scene,parede){
  const corpos=[],o=V(),d=V(),a=V(),b=V(),q=Q(),qp=Q();let resto=0,pego=null;
+ const livres=new Map(),nos=o=>{const l=[];(function v(x){l.push(x);for(const k of x.children)if(!/^arma\d/.test(k.name))v(k)})(o);return l};
+ // o Three.js não libera cópias removidas enquanto o material existir: reaproveita em vez de clonar de novo
+ function copia(fonte){let p=livres.get(fonte);if(!p)livres.set(fonte,p=[]);let g=p.pop();
+  if(!g){g=clone(fonte);const fora=[];g.traverse(m=>{if(/^arma\d/.test(m.name))fora.push(m);if(m.isMesh)m.frustumCulled=false});for(const m of fora)m.removeFromParent();const um=g.updateMatrixWorld;g.updateMatrixWorld=f=>{if(g.visible)um.call(g,f)};g.userData.pool=p}
+  const a=nos(fonte),b=nos(g);for(let i=0;i<b.length;i++){b[i].position.copy(a[i].position);b[i].quaternion.copy(a[i].quaternion);b[i].scale.copy(a[i].scale)}return g}
  const W=x=>x.getWorldPosition(V());
  const base=(P)=>{const x=V().set(P[30]-P[27],P[31]-P[28],P[32]-P[29]).normalize(),y=V().set(P[3]-P[0],P[4]-P[1],P[5]-P[2]).normalize();x.addScaledVector(y,-x.dot(y)).normalize();return Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,V().crossVectors(x,y)))};
- function remover(c){scene.remove(c.g);const i=corpos.indexOf(c);if(i>=0)corpos.splice(i,1);if(pego?.c===c)pego=null}
+ function remover(c){const i=corpos.indexOf(c);if(i<0)return;corpos.splice(i,1);scene.remove(c.g);c.g.userData.pool.push(c.g);if(pego?.c===c)pego=null}
  // empurra com força só perto da altura atingida (alt, acima dos pés); o resto do corpo cai junto
  function chutar(c,dx,dz,forca,alt=.5){const pe=Math.min(c.P[40],c.P[43]);for(let i=0;i<N;i++){const k=i*3,w=Math.exp(-(((c.P[k+1]-pe-alt)/.14)**2)),f=forca*(.003+.018*w);c.A[k]-=dx*f;c.A[k+2]-=dz*f;c.A[k+1]-=f*.15*w}c.quieto=0}
  function morrer(fonte,dx,dz,semCabeca,forca=1.5,alt){
-  const g=clone(fonte);g.visible=true;g.traverse(m=>{if(/^arma\d/.test(m.name))m.visible=false;if(m.isMesh)m.frustumCulled=false});scene.add(g);g.updateMatrixWorld(true);const um=g.updateMatrixWorld;g.updateMatrixWorld=f=>{if(g.visible)um.call(g,f)};
+  const g=copia(fonte);g.visible=true;scene.add(g);g.updateMatrixWorld(true);
   const bra=[/L_UpperArm|arm_upper_L_\d/i,/R_UpperArm|arm_upper_R_\d/i].map(r=>acha(g,r)),ante=[/L_Forearm|arm_lower_L_\d/i,/R_Forearm|arm_lower_R_\d/i].map(r=>acha(g,r)),mao=[/L_Hand|^hand_L/i,/R_Hand|^hand_R/i].map(r=>acha(g,r)),
    coxa=[/L_Thigh|leg_upper_L/i,/R_Thigh|leg_upper_R/i].map(r=>acha(g,r)),can=[/L_Calf|leg_lower_L/i,/R_Calf|leg_lower_R/i].map(r=>acha(g,r)),pe=can.map(c=>c&&(c.children.find(x=>/foot|ankle/i.test(x.name))||c.children.find(x=>x.isBone))),cab=acha(g,/head/i);
-  if([...bra,...ante,...mao,...coxa,...can,...pe,cab].some(x=>!x)){scene.remove(g);return null}
+  if([...bra,...ante,...mao,...coxa,...can,...pe,cab].some(x=>!x)){scene.remove(g);g.userData.pool.push(g);return null}
   const bacia=coxa[0].parent,espinha=bacia.children.find(x=>/spine/i.test(x.name)),pesc=cab.parent;
   const pts=[null,null,W(cab),...bra.map(W),...ante.map(W),...mao.map(W),...coxa.map(W),...can.map(W),...pe.map(W)];
   pts[0]=pts[9].clone().lerp(pts[10],.5);pts[1]=pts[3].clone().lerp(pts[4],.5);
