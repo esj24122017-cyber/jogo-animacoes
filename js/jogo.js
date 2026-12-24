@@ -51,7 +51,7 @@ let gpu=false;try{if(!seguro&&!location.search.includes('webgl')&&(location.sear
 const criaR=async w=>{const r=new THREE.WebGPURenderer({antialias:!!cfg.aa,forceWebGL:w});await r.init();return r};
 let R;try{R=await criaR(!gpu)}catch(e){console.warn('WebGPU falhou, usando WebGL',e);R=await criaR(true)}
 const API=R.backend.isWebGPUBackend?'WebGPU':'WebGL';
-R.toneMapping=THREE.ACESFilmicToneMapping;
+R.toneMapping=THREE.NeutralToneMapping;
 let PMAX=cfg.res/100,escala=PMAX;R.setPixelRatio(escala);R.setSize(innerWidth,innerHeight);document.body.prepend(R.domElement);
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.02,200);cam.rotation.order='YXZ';
 onresize=()=>{R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()};
@@ -159,7 +159,7 @@ let camY=0,fov=80,roll=0,bob=0,kick=0,dip=0,turn=0,speed=0,px=0,py=0,pz=0,vyS=0;
 let sens=1,cm=1,incl=1;for(const[i,set]of[['os',v=>sens=v],['oc',v=>cm=v],['oi',v=>incl=v],['ob',v=>R.toneMappingExposure=v],['ot',v=>document.documentElement.style.setProperty('--k',v)]]){try{const v=localStorage.getItem(i==='ob'?'ob2':i);if(v!==null)$(i).value=v}catch{}set(+$(i).value);$(i).oninput=()=>{set(+$(i).value);try{localStorage.setItem(i==='ob'?'ob2':i,$(i).value)}catch{}}}
 {const n=$('nick');n.value=nick;n.oninput=()=>{nick=n.value.trim();try{localStorage.setItem('nick',nick)}catch{}}}
 oncontextmenu=e=>e.preventDefault();
-const aplicar=()=>{PMAX=escala=cfg.res/100;R.setPixelRatio(escala);cam.far=cfg.dist;$('fps').style.visibility=cfg.cont?'':'hidden';cam.updateProjectionMatrix();scene.environment=cfg.ref?scene.background:null;ultra.value=cfg.luz;sol.intensity=viva?4.4:cfg.luz?3.4:2.8;scene.environmentIntensity=cfg.luz?.55:.35;for(const t of texs)if(t.anisotropy!==cfg.tex){t.anisotropy=cfg.tex;t.needsUpdate=true}};
+const aplicar=()=>{PMAX=escala=cfg.res/100;R.setPixelRatio(escala);cam.far=cfg.dist;$('fps').style.visibility=cfg.cont?'':'hidden';cam.updateProjectionMatrix();scene.environment=cfg.ref?scene.background:null;ultra.value=cfg.luz;sol.intensity=viva?3.6:cfg.luz?3:2.4;scene.environmentIntensity=cfg.luz?.5:.25;for(const t of texs)if(t.anisotropy!==cfg.tex){t.anisotropy=cfg.tex;t.needsUpdate=true}};
 // a suavização das bordas só muda recriando o desenhista: recarrega e volta ao mesmo lugar
 const aaInicial=cfg.aa;
 criarOpcoes(cfg,()=>{try{localStorage.setItem('gfx6',JSON.stringify(cfg))}catch{}aplicar();$('recarregar').hidden=cfg.aa===aaInicial});
@@ -169,11 +169,6 @@ function guardar(){if(!play||ents[4]<=0)return;try{sessionStorage.setItem('pos',
 function retomar(){try{const s=JSON.parse(sessionStorage.getItem('pos'));sessionStorage.removeItem('pos');if(!s||Date.now()-s.t>120000||!s.p.every(Number.isFinite))return;ents.set(s.p,0);yaw=s.yaw;pitch=s.pitch;[px,py,pz]=s.p;camY=s.p[1];equipar(s.qual)}catch{}}
 addEventListener('pagehide',guardar);addEventListener('visibilitychange',()=>document.hidden&&guardar());setInterval(guardar,1000);
 cfg.filtro=0;aplicar();
-// iluminação cinematográfica: sol de fim de tarde, sombras frias e névoa de profundidade
-sol.color.set(0xffdfb0);
-scene.traverse(o=>{if(o.isHemisphereLight){o.color.set(0xa9ccff);o.groundColor.set(0x8c6f55);o.intensity=viva?1.05:1.5}});
-scene.fog=new THREE.Fog(0xb4c9e2,22,140);
-if(viva){sol.position.set(11,9,6);if(!movel&&!seguro){sol.shadow.mapSize.setScalar(4096);sol.shadow.bias=-.00025;sol.shadow.normalBias=.022}}
 // no celular cada botão só aparece quando serve para alguma coisa
 const botoes=(vivo,pode)=>{for(const i of['tf','tf2','ta','tj','tw','pad','zona','tr']){const e=$(i),off=!(i==='tr'?vivo&&pode:vivo);if(e.classList.contains('off')===off)continue;e.classList.toggle('off',off);if(off){if(i==='tr')reload=0;else if(i==='tj')jump=0;else if(i==='tf'||i==='tf2')fire=0;else if(i==='ta'){aiming=0;e.classList.remove('on')}else if(i==='zona')solta()}}};
 const travar=()=>{try{R.domElement.requestPointerLock()?.catch?.(()=>{})}catch{}};
