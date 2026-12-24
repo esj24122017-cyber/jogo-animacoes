@@ -171,9 +171,20 @@ addEventListener('pagehide',guardar);addEventListener('visibilitychange',()=>doc
 cfg.filtro=0;aplicar();
 // iluminação cinematográfica: sol de fim de tarde, sombras frias e névoa de profundidade
 sol.color.set(0xffdfb0);
-scene.traverse(o=>{if(o.isHemisphereLight){o.color.set(0xa9ccff);o.groundColor.set(0x8c6f55);o.intensity=viva?1.05:1.5}});
+scene.traverse(o=>{if(o.isHemisphereLight){o.color.set(0xa9ccff);o.groundColor.set(0x8c6f55);o.intensity=viva?.9:1.5}});
 scene.fog=new THREE.Fog(0xb4c9e2,22,140);
-if(viva){sol.position.set(11,9,6);if(!movel&&!seguro){sol.shadow.mapSize.setScalar(4096);sol.shadow.bias=-.00025;sol.shadow.normalBias=.022}}
+// sombras de longo alcance: a área iluminada acompanha o jogador
+const forte=!movel&&!seguro,ALC=forte?55:28,MAPA=forte?4096:2048,TEXEL=2*ALC/MAPA;
+const DIR=new THREE.Vector3(.54,.73,.42).normalize(),EIXO_X=new THREE.Vector3(0,1,0).cross(DIR).normalize(),EIXO_Y=DIR.clone().cross(EIXO_X),foco=new THREE.Vector3(),ultimoFoco=new THREE.Vector3(1e9,0,0);
+if(viva){const c=sol.shadow.camera;c.left=c.bottom=-ALC;c.right=c.top=ALC;c.near=1;c.far=160;c.updateProjectionMatrix();sol.shadow.mapSize.setScalar(MAPA);sol.shadow.bias=-.0002;sol.shadow.normalBias=forte?.04:.05;scene.add(sol.target)}
+function seguirSol(x,y,z){if(!viva)return;
+ // a área fica um pouco à frente do olhar
+ foco.set(x-Math.sin(yaw)*ALC*.4,y,z-Math.cos(yaw)*ALC*.4);
+ // anda de texel em texel para a borda da sombra não tremer
+ const a=Math.round(foco.dot(EIXO_X)/TEXEL)*TEXEL,b=Math.round(foco.dot(EIXO_Y)/TEXEL)*TEXEL,d=Math.round(foco.dot(DIR));
+ foco.set(0,0,0).addScaledVector(EIXO_X,a).addScaledVector(EIXO_Y,b).addScaledVector(DIR,d);
+ sol.target.position.copy(foco);sol.target.updateMatrixWorld();sol.position.copy(foco).addScaledVector(DIR,70);sol.updateMatrixWorld();
+ if(!foco.equals(ultimoFoco)){ultimoFoco.copy(foco);sol.shadow.needsUpdate=true}}
 // no celular cada botão só aparece quando serve para alguma coisa
 const botoes=(vivo,pode)=>{for(const i of['tf','tf2','ta','tj','tw','pad','zona','tr']){const e=$(i),off=!(i==='tr'?vivo&&pode:vivo);if(e.classList.contains('off')===off)continue;e.classList.toggle('off',off);if(off){if(i==='tr')reload=0;else if(i==='tj')jump=0;else if(i==='tf'||i==='tf2')fire=0;else if(i==='ta'){aiming=0;e.classList.remove('on')}else if(i==='zona')solta()}}};
 const travar=()=>{try{R.domElement.requestPointerLock()?.catch?.(()=>{})}catch{}};
@@ -393,7 +404,7 @@ let falhas=0,banco=null;const laco=t=>{if(banco?.quadro(t))return;if(!quadro(t,!
  const cena=vitoria(dt,ph===3&&!pulou,cam,()=>{const l=[0,...vivos].map(i=>({i,abates:E[i*8+5]})).sort((a,b)=>b.abates-a.abates).slice(0,3).map((r,n)=>({...r,lugar:n+1,nome:name(r.i),e:[...E.subarray(r.i*8,r.i*8+8)],o:r.i===0?eu:avatares[slots[r.i]],arma:r.i===0?qual:armaDe(r.i)}));for(const w of l){w.e[4]=100;w.e[7]=0}return l.reverse()},camera3?.parede);
  if(cena){vm.visible=false;rotulos.esconde();podio.some();for(const c of corpos)c.g.visible=false}
  for(const id of['hud','top','mid','x'])$(id).style.visibility=cena?'hidden':'';
- if(cena){janela.x=janela.y=1;visiveis(R,cam)}luz.passo(dt,t,E[0],camY,E[2],E[4]>0&&!cena);desenha();measure(start)};
+ if(cena){janela.x=janela.y=1;visiveis(R,cam)}luz.passo(dt,t,E[0],camY,E[2],E[4]>0&&!cena);seguirSol(E[0],camY,E[2]);desenha();measure(start)};
 const pontos=()=>play?[0,1,2,3,4,5,6,7].filter(i=>!i||!jogador(slots[i])?.fora).map(i=>({x:ents[i*8],z:ents[i*8+2],k:ents[i*8+5],vivo:ents[i*8+4]>0,cor:i?'#ff4a3d':'#78aefc',nome:i?jogador(slots[i])?.nome??NPCS[slots[i]]:nick||'Você'})):[];
 montarMenu({API,apiEsc,pontos,banco,jogando:()=>play,pronto:()=>loaded,
  trocarApi:v=>{try{localStorage.setItem('api',v);sessionStorage.removeItem('semgpu')}catch{}guardar();location.reload()},
