@@ -15,7 +15,7 @@ export async function criarLuz(map){
   originais.set(o.material,onde!==undefined)});
  // um ponto por vértice de folhagem (repetidos calculam uma vez só)
  const unicos=new Map(),pv=[],deV=[];
- for(const f of folhas){const id=new Uint32Array(f.n);for(let i=0;i<f.n;i++){const s=[0,1,2].map(k=>f.P[i*3+k].toFixed(2))+'';let j=unicos.get(s);if(j===undefined){unicos.set(s,j=pv.length/6);pv.push(f.P[i*3],f.P[i*3+1],f.P[i*3+2],0,1,0)}id[i]=j}deV.push(id)}
+ for(const f of folhas){const id=new Uint32Array(f.n);for(let i=0;i<f.n;i++){const c=i-i%3,pt=[0,1,2].map(k=>f.P[i*3+k]*.85+(f.P[c*3+k]+f.P[c*3+3+k]+f.P[c*3+6+k])*.05),nm=[f.N[i*3],f.N[i*3+1],f.N[i*3+2]];const s=pt.map(x=>x.toFixed(2))+'|'+nm.map(x=>x.toFixed(1));let j=unicos.get(s);if(j===undefined){unicos.set(s,j=pv.length/6);pv.push(...pt,...nm)}id[i]=j}deV.push(id)}
  function pontos(L){const dono=new Int32Array(L*L).fill(-1),pts=[],px=[];
   for(const{P,N,u,n}of planas)for(let t=0;t<n;t+=3){const x=[0,1,2].map(k=>u[(t+k)*2]*L),y=[0,1,2].map(k=>u[(t+k)*2+1]*L),d=(y[1]-y[2])*(x[0]-x[2])+(x[2]-x[1])*(y[0]-y[2]);if(!d)continue;
    for(let j=Math.floor(Math.min(...y));j<=Math.min(L-1,Math.max(...y));j++)for(let i=Math.floor(Math.min(...x));i<=Math.min(L-1,Math.max(...x));i++){
@@ -49,7 +49,7 @@ export async function criarLuz(map){
   const t=new THREE.Texture(bmp);t.flipY=false;t.needsUpdate=true;
   if(tex){tex.value=t}else tex=texture(t,attribute('lmuv','vec2'));
   map.traverse(o=>{if(!o.isMesh||!originais.has(o.material))return;const m=o.material;let b=novos.get(m);
-   if(!b){b=new THREE.MeshBasicNodeMaterial({name:m.name,map:m.map,color:m.color,side:m.side,alphaTest:m.alphaTest});b.lights=false;
+   if(!b){b=new THREE.MeshBasicNodeMaterial({name:m.name,map:m.map,color:m.color,side:m.side,alphaTest:m.alphaTest});b.lights=false;b.userData.orig=m.userData.orig;
     const l=originais.get(m)?tex.rgb:attribute('vluz','vec4').rgb;b.colorNode=materialColor.mul(l.mul(l).mul(2));novos.set(m,b);originais.set(b,originais.get(m))}
    o.material=b})}
- return{assar,aplicar,guardar:b=>banco('readwrite',s=>s.put(b,'mapa')),ler:()=>banco('readonly',s=>s.get('mapa'))}}
+ return{assar,aplicar,guardar:b=>banco('readwrite',s=>s.put(b,'mapa2')),ler:()=>banco('readonly',s=>s.get('mapa2'))}}

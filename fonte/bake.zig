@@ -98,21 +98,21 @@ export fn bake(count: u32, rays: u32, first: u32) void {
         for (0..4) |_| direct += sun(p, n);
         for (0..rays) |_| {
             var o = p; var d = hemi(n); var w: V = @splat(1);
-            for (0..3) |b| {
+            for (0..4) |b| {
                 const h = trace(o, d, false);
                 if (b == 0 and h.t > 0.8) open += 1;
                 if (h.t >= 1e9) { ind += w * SKY; break; }
                 var m = norm(cross(vert(h.id, 1) - vert(h.id, 0), vert(h.id, 2) - vert(h.id, 0)));
                 if (dot(m, d) > 0) m = -m;
                 o = o + mul(d, h.t) + mul(m, 0.01);
-                w *= @splat(0.62);
+                w *= @splat(0.75);
                 ind += w * sun(o, m);
                 d = hemi(m);
             }
         }
         const k: f32 = @floatFromInt(rays);
         const ao = 0.55 + 0.45 * open / k;
-        const c = mul(direct, 0.25) + mul(ind, ao / k) + V{ 0.07, 0.07, 0.08 };
+        const c = mul(direct, 0.25) + mul(ind, ao / k) + V{ 0.17, 0.17, 0.19 };
         const o3: [3]f32 = c; for (o3, 0..) |x, j| e[j] = @min(255, @sqrt(x * 0.5) * 255);
     }
 }

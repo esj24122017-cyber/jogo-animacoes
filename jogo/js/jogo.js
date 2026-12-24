@@ -15,6 +15,7 @@ import {quadro,periodo} from './ritmo.js';
 import {texturas} from './texturas.js';
 import {baixa,etapa,pronto,falha} from './carrega.js';
 import {criarLuz} from './luz.js';
+import {vitoria} from './vitoria.js';
 import * as HUD from './hud.js';
 import {criarClarao,clarao,ultra,corComClarao} from './clarao.js';
 import {criarTrilha,criarPodio,criarNomes,criarAmbiente} from './festa.js';
@@ -260,11 +261,14 @@ let falhas=0;const laco=t=>{if(!quadro(t,!play?30:cfg.fps))return;if(!play){tril
   inimigos:vivos.filter(i=>E[i*8+4]>0&&E[i*8+7]>.1).map(i=>[E[i*8],E[i*8+2]])});
  if(touch)botoes(E[4]>0&&ph==2,ammo<ARMAS[qual].mag&&rl<=0);
  if(t-hud>120){hud=t;
- if(ph==3){const rank=[0,...vivos].map(i=>[name(i),E[i*8+5]]).sort((a,b)=>b[1]-a[1]);end+=.13;$('mid').textContent='';podio.mostra(rank);if(!rede&&end>12)begin(0)}
- else {podio.some();$('mid').textContent=ph==1?Math.ceil(tm):E[4]<=0?'Você quebrou!':''}
+ if(ph==3){const rank=[0,...vivos].map(i=>[name(i),E[i*8+5]]).sort((a,b)=>b[1]-a[1]);end+=.13;$('mid').textContent='';if(end>10)podio.mostra(rank);if(!rede&&end>14)begin(0)}
+ else {end=0;podio.some();$('mid').textContent=ph==1?Math.ceil(tm):E[4]<=0?'Você quebrou!':''}
  }
  vm.visible=E[4]>0&&lente<.98&&!atras;
  corpos.forEach((c,i)=>{c.g.visible=i===meu&&E[4]>0&&pitch<-.45&&!atras;if(!c.g.visible)return;c.g.position.set(E[0]+Math.sin(yaw)*.12,camY,E[2]+Math.cos(yaw)*.12);c.g.rotation.y=yaw;c.andar(bob*1.6,Math.min(1,speed/2))});
+ const cena=vitoria(dt,ph===3,cam,()=>{const l=[0,...vivos].map(i=>({i,abates:E[i*8+5]})).sort((a,b)=>b.abates-a.abates).slice(0,3).map((r,n)=>({...r,lugar:n+1,nome:name(r.i),e:[...E.subarray(r.i*8,r.i*8+8)],o:r.i===0?eu:multi?avatares[others[r.i-1]?.c]:bots[r.i-1],arma:r.i===0?qual:multi?(others[r.i-1]?.wp??0)%3:(r.i-1)%3}));for(const w of l){w.e[4]=100;w.e[7]=0}return l.reverse()},camera3?.parede);
+ if(cena){vm.visible=false;rotulos.esconde();podio.some();for(const c of corpos)c.g.visible=false}
+ for(const id of['hud','top','mid','x'])$(id).style.visibility=cena?'hidden':'';
  visiveis(R,cam);desenha();measure(start)};
 R.setAnimationLoop(t=>{try{laco(t)}catch(e){console.error(e);if(falhas++<3)$('fps').textContent='Erro: '+String(e.message||e).slice(0,120)}});
 // a placa de vídeo caiu: reabre no modo seguro
