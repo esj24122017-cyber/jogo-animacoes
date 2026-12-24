@@ -9,7 +9,7 @@ import {ARMAS,arma,MODELOS,base,personagem,fuzilDe,maos} from './armas.js';
 import {conectar,NPCS,trioNpc} from './net.js';
 import {olho,suave} from './mira.js';
 import {otimizar,visiveis as visiveis_,aparece,janela,contagem,ajuste} from './otim.js';
-import {impostores,sombra,porSombra as porSombra_,corpo} from './extra.js';
+import {impostores,sombra,porSombra as porSombra_,corpo,bracos} from './extra.js';
 import {criarTerceira} from './terceira.js';
 import {criarSons}from './sons.js';
 import {criarBots}from './bots.js';
@@ -57,7 +57,7 @@ onresize=()=>{R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeigh
 const cine=criarCinema(R,scene,cam),desenha=()=>{if(!document.getElementById('carga')&&!document.getElementById('menu').hidden)return;if(location.search.includes('semfiltro'))return R.render(scene,cam);try{cine.render(cfg.ef,cfg.filtro)}catch(e){console.warn(e);cfg.ef=0;cfg.filtro=1;R.setRenderTarget(null);R.render(scene,cam)}};let capsulas=null,mola=0,molaV=0,trauma=0,hpAntes=100,yawA=0,pitchA=0;
 const motor=WebAssembly.instantiateStreaming(fetch('motor/engine.wasm?v=8'));
 const ceu=await new THREE.TextureLoader().loadAsync('luz/ceu.webp');ceu.mapping=THREE.EquirectangularReflectionMapping;ceu.colorSpace=THREE.SRGBColorSpace;scene.background=ceu;
-const light=()=>new THREE.HemisphereLight(0xbcd6ff,0x5c4632,1.15);scene.add(light());
+const light=()=>new THREE.HemisphereLight(0xc9e2ff,0x55402f,1.3);scene.add(light());
 
 const {instance:{exports:W}}=await motor;
 const simW=P.f('Motor: simulação',(...a)=>W.sim(...a)),stepW=P.f('Motor: passo do jogo',(...a)=>W.step(...a));
@@ -75,12 +75,12 @@ const loading=(async()=>{
  W.load(n);camera3=criarTerceira(T,n);camera3.parede=P.f('Raios nas paredes',camera3.parede);reforco=criarBots(camera3.parede);HUD.mapa(T,n);fisica=criarFisica(scene,camera3.parede);usarChao(camera3.parede);fisica.passo=P.f('Física dos corpos',fisica.passo);mapa3d=map;criarMundo(gl,scene,camera3.parede,ARMAS,pegar).then(m=>mundo=m,e=>console.error(e));
  otimizar(map);box=true;
 })();
-const vm=new THREE.Group();cam.add(vm);scene.add(cam);let armas=[],qual=0,A=null,flashO=0;
-const sol=new THREE.DirectionalLight(0xffd29a,2.4);sol.position.set(5,6,2.5);scene.add(sol);scene.environment=scene.background;scene.environmentIntensity=.25;
+const vm=new THREE.Group();cam.add(vm);scene.add(cam);let armas=[],qual=0,A=null,flashO=0,bracosFPS=[],locomocaoFPS=null;
+const sol=new THREE.DirectionalLight(0xffd7a8,2.7);sol.position.set(5,6,2.5);scene.add(sol);scene.environment=scene.background;scene.environmentIntensity=.25;
 let viva=!matchMedia('(pointer:coarse)').matches;try{const s=localStorage.getItem('viva');if(s)viva=s==='1'}catch{}
 document.querySelector('.painel.op')?.insertAdjacentHTML('beforeend','<label>Iluminação viva (sombras)<select id="viva"><option value="1">Ligada</option><option value="0">Desligada</option></select></label>');
 {const e=document.getElementById('viva');if(e){e.value=viva?'1':'0';e.onchange=()=>{try{localStorage.setItem('viva',e.value)}catch{}location.reload()}}}
-if(viva){R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.toneMappingExposure=1.15;sol.color.set(0xffc47a);sol.position.set(9,11,5);sol.castShadow=true;const c=sol.shadow.camera;c.left=c.bottom=-18;c.right=c.top=18;c.far=45;sol.shadow.mapSize.setScalar(matchMedia('(pointer:coarse)').matches?1024:2048);sol.shadow.bias=-.0004;sol.shadow.normalBias=.03;scene.traverse(o=>{if(o.isHemisphereLight)o.intensity=.85})}
+if(viva){R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.toneMappingExposure=1.12;sol.color.set(0xffcf91);sol.position.set(9,11,5);sol.castShadow=true;const c=sol.shadow.camera;c.left=c.bottom=-18;c.right=c.top=18;c.far=45;sol.shadow.mapSize.setScalar(matchMedia('(pointer:coarse)').matches?1024:2048);sol.shadow.bias=-.0004;sol.shadow.normalBias=.03;scene.traverse(o=>{if(o.isHemisphereLight)o.intensity=1.05})}
 criarClarao(cam);
 const jogador=g=>srv?.players[g];
 // 3 armas diferentes por vida; NPCs usam uma semente igual em todos os aparelhos
@@ -93,7 +93,7 @@ function quedas(){for(let i=0;i<8;i++){const b=i*8,v=ents[b+4]>0;if(!v&&vivoAnte
 // troca a arma da mão pela escolhida no chão e devolve a antiga
 const pegar=w=>{const s=Math.max(0,inv.indexOf(qual)),velha=inv[s];if(inv.includes(w)){equipar(w);return null}inv[s]=w;equipar(w);return velha};
 let play=false; // antes de equipar(), que roda já na carga
-const equipar=i=>{qual=(i+ARMAS.length)%ARMAS.length;const a=ARMAS[qual];W.weapon(a.mag,a.cool,a.dano,a.rec);if(play)S.toca('troca',.6);if(!armas.length)return;A=armas[qual];vm.clear();vm.add(A.vm);A.mixer.stopAllAction();A.acts.parado.reset().play()};
+const equipar=i=>{qual=(i+ARMAS.length)%ARMAS.length;const a=ARMAS[qual];W.weapon(a.mag,a.cool,a.dano,a.rec);if(play)S.toca('troca',.6);if(!armas.length)return;A=armas[qual];locomocaoFPS=null;vm.clear();vm.add(A.vm);A.mixer.stopAllAction();A.acts.parado.reset().play()};
 // meu = meu lugar na sala (0 a 7); os outros 7 ocupam as posições 1 a 7 do motor
 const caixaP=new Float32Array(6);let avatares=[],meu=0,slots=[0,1,2,3,4,5,6,7],npcs=0;
 let corpos=[];
@@ -141,7 +141,7 @@ const gun=(async()=>{const[as,ms]=await Promise.all([Promise.all(ARMAS.map(a=>ar
  if(movel)for(const r of[...as.map(a=>a.cena),...ms])r.traverse(o=>{const m=o.material;if(o.isMesh&&!m.isMeshLambertMaterial)o.material=new THREE.MeshLambertMaterial({name:m.name,map:m.map,color:m.color,side:m.side,alphaTest:m.alphaTest,transparent:m.transparent,opacity:m.opacity})});
  for(const r of ms)r.traverse(o=>{const m=o.material;if(o.isMesh&&m.map){m.emissive.set(0xffffff);m.emissiveMap=m.map;m.emissiveIntensity=.22}});
  armas=as;armas.forEach((a,i)=>a.olho=olho(a,ARMAS[i].low==='SNIPER1'));const medidas={},dados=armas.map((a,i)=>medidas[ARMAS[i].arq]??=maos(a)),fuzis=armas.map(fuzilDe);HUD.armas(fuzis,ARMAS);const rec=ARMAS.map(a=>a.rec);
-  const npc=ms,fz=fuzis;
+  const npc=ms,fz=fuzis;bracosFPS=npc.map(bracos);
  const criar=c=>{const p=personagem(npc[c],c,fz,dados,rec);p.anima=P.f('Animação dos personagens',p.anima);p.g.traverse(o=>{if(o.isMesh)o.castShadow=true});scene.add(p.g);const s=sombra(scene),um=p.g.updateMatrixWorld;p.g.updateMatrixWorld=f=>{if(p.g.visible)um.call(p.g,f)};return{...p,c,s,far:impostores.sprite(scene),bit:0,acc:0,x:0,z:0,w:0}};
  montar=()=>{if(eu){if(eu.c===meu%3)return;scene.remove(eu.g,eu.far,eu.s)}eu=criar(meu%3)};
  avatares=Array.from({length:8},(_,g)=>criar(g%3));impostores.gerar(R,avatares.slice(0,3));corpos=npc.map(corpo);for(const c of corpos){scene.add(c.g);const um=c.g.updateMatrixWorld;c.g.updateMatrixWorld=f=>{if(c.g.visible)um.call(c.g,f)}}montar();equipar(qual)})();
@@ -156,7 +156,7 @@ let camY=0,fov=80,roll=0,bob=0,kick=0,dip=0,turn=0,speed=0,px=0,py=0,pz=0,vyS=0;
 let sens=1,cm=1,incl=1;for(const[i,set]of[['os',v=>sens=v],['oc',v=>cm=v],['oi',v=>incl=v],['ob',v=>R.toneMappingExposure=v],['ot',v=>document.documentElement.style.setProperty('--k',v)]]){try{const v=localStorage.getItem(i);if(v!==null)$(i).value=v}catch{}set(+$(i).value);$(i).oninput=()=>{set(+$(i).value);try{localStorage.setItem(i,$(i).value)}catch{}}}
 {const n=$('nick');n.value=nick;n.oninput=()=>{nick=n.value.trim();try{localStorage.setItem('nick',nick)}catch{}}}
 oncontextmenu=e=>e.preventDefault();
-const aplicar=()=>{PMAX=escala=cfg.res/100;R.setPixelRatio(escala);cam.far=cfg.dist;$('fps').style.visibility=cfg.cont?'':'hidden';cam.updateProjectionMatrix();scene.environment=cfg.ref?scene.background:null;ultra.value=cfg.luz;sol.intensity=viva?3.6:cfg.luz?3:2.4;scene.environmentIntensity=cfg.luz?.5:.25;for(const t of texs)if(t.anisotropy!==cfg.tex){t.anisotropy=cfg.tex;t.needsUpdate=true}};
+const aplicar=()=>{PMAX=escala=cfg.res/100;R.setPixelRatio(escala);cam.far=cfg.dist;$('fps').style.visibility=cfg.cont?'':'hidden';cam.updateProjectionMatrix();scene.environment=cfg.ref?scene.background:null;ultra.value=cfg.luz;sol.intensity=viva?3.8:cfg.luz?3.2:2.7;scene.environmentIntensity=cfg.luz?.5:.25;for(const t of texs)if(t.anisotropy!==cfg.tex){t.anisotropy=cfg.tex;t.needsUpdate=true}};
 // a suavização das bordas só muda recriando o desenhista: recarrega e volta ao mesmo lugar
 const aaInicial=cfg.aa;
 criarOpcoes(cfg,()=>{try{localStorage.setItem('gfx6',JSON.stringify(cfg))}catch{}aplicar();$('recarregar').hidden=cfg.aa===aaInicial});
@@ -363,11 +363,21 @@ let falhas=0,banco=null;const laco=t=>{if(banco?.quadro(t))return;if(!quadro(t,!
  AR.quadro({dt,E,yaw,pitch,ph,qual,npcs:npcs&~chaoM,equipar,parede:camera3?.parede,linha:id=>linhas[slots.indexOf(id)]});if(hit&&altT[hit]>.68)AR.cabeca();
  capsulas?.passo(dt,w=>S.toca(w===1?'cartucho':S.sorteia('capsula',2),.35,w===2?.8:.92+Math.random()*.16),aparece);if(shot&&!atras&&lente<.5)capsulas?.solta(cam,E[1]+.008,ARMAS[qual].c);
  if(A){const{acts,mixer}=A,some=()=>acts.fogo.isRunning()||acts.recarga.isRunning();
- if(shot){tiros++;conta();acts.recarga.stop();acts.fogo.reset().play();S.tiro(ARMAS[qual].voz);
+ if(shot){tiros++;conta();acts.recarga.stop();if(!acts.fogo.isRunning()){locomocaoFPS?.fadeOut(.075);locomocaoFPS=null;acts.fogo.reset().setEffectiveWeight(1).fadeIn(.075).play()}S.tiro(ARMAS[qual].voz);
   if(ARMAS[qual].raio&&camera3){const cp=Math.cos(pitch),de=new THREE.Vector3(E[0],E[1]+.75,E[2]),r=new THREE.Vector3(-Math.sin(yaw)*cp,Math.sin(pitch),-Math.cos(yaw)*cp);let d=Math.min(30,camera3.parede(de,r,30));if(hit)d=Math.min(d,Math.hypot(E[hit*8]-E[0],E[hit*8+2]-E[2]));const p=de.addScaledVector(r,Math.max(.3,d-.1));explodir(p,0);AR.boom(p)}if(!hit){S.toca('parede',.2,.9+Math.random()*.2,.08);if(Math.random()<.2)S.toca('zunido',.15,1.2,.1)}
   // o que cai no chão depois do tiro
-  if(ARMAS[qual].low==='SNIPER1')S.toca('ferrolho',.6,1,.35)}if(rl>0&&!wasReload){acts.fogo.stop();acts.recarga.reset().setDuration(ARMAS[qual].rec).play();S.toca('pente',.5,1,ARMAS[qual].rec*.3);const n=['rec_pistola','rec_saiga','rec_sniper'][ARMAS[qual].c];S.toca(n,.8,Math.max(.75,Math.min(1.25,S.duracao(n)/ARMAS[qual].rec)))}wasReload=rl>0;
- const anda=speed>.75&&ar<.5&&!tiroT;if(some()){acts.parado.stop();acts.andar.stop()}else{const q=anda?acts.andar:acts.parado,o=anda?acts.parado:acts.andar;if(!q.isRunning()){o.fadeOut(.15);q.reset().fadeIn(.15).play()}}mixer.update(dt)}
+  if(ARMAS[qual].low==='SNIPER1')S.toca('ferrolho',.6,1,.35)}if(rl>0&&!wasReload){acts.fogo.fadeOut(.07);locomocaoFPS?.fadeOut(.07);locomocaoFPS=null;acts.recarga.reset().setDuration(ARMAS[qual].rec).setEffectiveWeight(1).fadeIn(.09).play();S.toca('pente',.5,1,ARMAS[qual].rec*.3);const n=['rec_pistola','rec_saiga','rec_sniper'][ARMAS[qual].c];S.toca(n,.8,Math.max(.75,Math.min(1.25,S.duracao(n)/ARMAS[qual].rec)))}wasReload=rl>0;
+ const anda=speed>.75&&ar<.5&&!tiroT;
+ const acaoMov=anda?acts.andar:acts.parado;
+ if(some()){
+  if(locomocaoFPS){locomocaoFPS.fadeOut(.09);locomocaoFPS=null}
+ }else if(locomocaoFPS!==acaoMov){
+  if(locomocaoFPS)locomocaoFPS.crossFadeTo(acaoMov,.22,false);
+  acaoMov.reset().setEffectiveWeight(1).fadeIn(.22).play();locomocaoFPS=acaoMov;
+ }
+ mixer.update(dt);
+ if(E[4]>0&&!caido[0]&&lente<.98&&!atras&&!X.voando)bracosFPS[meu%3]?.(vm,A,cam)
+ }
  const vivos=[1,2,3,4,5,6,7].filter(i=>!jogador(slots[i])?.fora);
  const rival=vivos.reduce((r,i)=>r===null||E[i*8+5]>E[r*8+5]?i:r,null);
  if(t-uh>(movel?100:50)&&(uh=t))HUD.atualizar({t,hp:Math.max(0,E[4]),ammo,qual,rl:rl>0?1-rl/ARMAS[qual].rec:null,yaw,x:E[0],z:E[2],tempo:ph==2?Math.ceil(tm):null,

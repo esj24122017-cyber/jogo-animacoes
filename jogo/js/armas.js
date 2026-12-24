@@ -50,14 +50,15 @@ function mirar(o,f,dir){o.updateWorldMatrix(true,true);const a=o.getWorldPositio
  o.quaternion.copy(p.invert().multiply(r.multiply(w)))}
 const OSSOS={braco:[/L_UpperArm|arm_upper_L_\d/i,/R_UpperArm|arm_upper_R_\d/i],ante:[/L_Forearm|arm_lower_L_\d/i,/R_Forearm|arm_lower_R_\d/i],mao:[/L_Hand|^hand_L/i,/R_Hand|^hand_R/i],coxa:[/L_Thigh|leg_upper_L/i,/R_Thigh|leg_upper_R/i],canela:[/L_Calf|leg_lower_L/i,/R_Calf|leg_lower_R/i]};
 const acha=(c,re)=>{let r;c.traverse(o=>{if(!r&&o.isBone&&re.test(o.name))r=o});return r};
+const ossosDoModelo=n=>({braco:[new RegExp('^L_UpperArm_'+n+'$','i'),new RegExp('^R_UpperArm_'+n+'$','i')],ante:[new RegExp('^L_Forearm_'+n+'$','i'),new RegExp('^R_Forearm_'+n+'$','i')],mao:[new RegExp('^L_Hand_'+n+'$','i'),new RegExp('^R_Hand_'+n+'$','i')],coxa:[new RegExp('^L_Thigh_'+n+'$','i'),new RegExp('^R_Thigh_'+n+'$','i')],canela:[new RegExp('^L_Calf_'+n+'$','i'),new RegExp('^R_Calf_'+n+'$','i')]});
 export const MODELOS=['poe','finn','rey'];
 export async function base(gl,n){const s=(await gl.loadAsync(`modelos/${n}.glb`)).scene;s.rotation.y=Math.PI;s.updateMatrixWorld(true);
  const b=new THREE.Box3().setFromObject(s,true),cab=acha(s,/head/i),k=cab?1.57/(cab.getWorldPosition(v()).y-b.min.y):1.75/(b.max.y-b.min.y),c=b.getCenter(v());
  s.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.material.metalness=0;o.material.roughness=.9}});
- const g=new THREE.Group();g.add(s);g.scale.setScalar(k);g.position.set(-c.x*k,-b.min.y*k,-c.z*k);const h=new THREE.Group();h.add(g);return h}
+ const g=new THREE.Group();g.add(s);g.scale.setScalar(k);g.position.set(-c.x*k,-b.min.y*k,-c.z*k);const h=new THREE.Group();h.userData.modelo=n;h.add(g);return h}
 export const NOMES=['Poe','Finn','Rey'];
 // onde a mão direita segura cada arma, no espaço do personagem (1,75 m, olhando para -Z)
-const PEGADA=[[.06,1.37,-.4],[.13,1.23,-.24],[.13,1.25,-.22]];
+const PEGADA=[[.06,1.37,-.4],[.13,1.23,-.24],[.13,1.25,-.22],[.13,1.23,-.25],[.12,1.24,-.24],[.10,1.22,-.26],[.13,1.23,-.24],[.14,1.20,-.20],[.13,1.25,-.22]];
 // mede a posição das mãos em cada animação da arma em primeira pessoa
 export function maos(A){
  const R=acha(A.cena,/^Hand_R/i),L=acha(A.cena,/^Hand_L/i),out={};
@@ -75,7 +76,7 @@ function alcancar(braco,ante,mao,alvo,polo){
  mirar(braco,ante,cot.clone().sub(S));mirar(ante,mao,S.addScaledVector(dir,d).sub(cot))}
 // grava as animações dos braços (uma vez por personagem+arma); no jogo o custo é só o do mixer
 function gravar(g,O,rest,w,M,centro){
- const bones=[...O.braco,...O.ante],clips={},grip=v().fromArray(PEGADA[ARMAS[w].c]);
+ const bones=[...O.braco,...O.ante],clips={},grip=v().fromArray(PEGADA[w]);
  for(const k of['parado','andar','fogo','recarga']){const{dur,f}=M[k],T=[],Q=bones.map(()=>[]),G=[];
   f.forEach(([r,l],n)=>{T.push(dur*n/(f.length-1));bones.forEach((o,i)=>o.quaternion.copy(rest[i]));
    const tr=r.clone().sub(M.base).add(grip),tl=l.clone().sub(M.base).add(grip);
@@ -86,20 +87,20 @@ function gravar(g,O,rest,w,M,centro){
  bones.forEach((o,i)=>o.quaternion.copy(rest[i]));return clips}
 const cache=new Map(),bracos=new Map();
 // mesma animação de braços em outra arma: só a posição da arma muda
-function trocarArma(base,w,M,centro){const grip=v().fromArray(PEGADA[ARMAS[w].c]),out={};
+function trocarArma(base,w,M,centro){const grip=v().fromArray(PEGADA[w]),out={};
  for(const[k,c]of Object.entries(base.clips)){const G=[];M[k].f.forEach(([r],n)=>r.clone().sub(M.base).add(grip).add(centro).sub(M.base).toArray(G,n*3));
   out[k]=new THREE.AnimationClip(k,c.duration,[...c.tracks.slice(0,-1),new THREE.VectorKeyframeTrack('arma'+w+'.position',c.tracks.at(-1).times,G)])}
  return out}
 // cópia do personagem segurando as três armas, com braços animados e pernas que andam
 export function personagem(molde,id,fuzis,dados,recargas){
  const g=new THREE.Group(),m=clone(molde);g.add(m);g.updateMatrixWorld(true);
- const O={};for(const k in OSSOS)O[k]=OSSOS[k].map(re=>acha(m,re));
+ const O=ossosDoModelo(molde.userData?.modelo||'poe');for(const k in O)O[k]=O[k].map(re=>acha(m,re));
  // frente: o personagem deve olhar para -Z (braço esquerdo em -X)
  if(O.braco[0]&&O.braco[0].getWorldPosition(v()).x>0){m.rotation.y=Math.PI;g.updateMatrixWorld(true)}
  const rest=[...O.braco,...O.ante].map(o=>o.quaternion.clone());
  const armas=fuzis.map((f,w)=>{const a=f.g.clone();a.name='arma'+w;a.visible=false;g.add(a);return a});
  const coxas=O.coxa.filter(Boolean),r0=coxas.map(o=>o.quaternion.clone()),eixo=coxas.map(o=>v().set(1,0,0).applyQuaternion(o.parent.getWorldQuaternion(q()).invert()));
- const acoes=fuzis.map((f,w)=>{const k=id+':'+w;if(!cache.has(k)){const b=id+':'+ARMAS[w].arq+ARMAS[w].c,pronto=bracos.get(b);
+ const acoes=fuzis.map((f,w)=>{const k=id+':'+w;if(!cache.has(k)){const b=id+':'+ARMAS[w].arq+ARMAS[w].c+':'+w,pronto=bracos.get(b);
    if(pronto)cache.set(k,trocarArma(pronto,w,dados[w],f.c));else{const clips=gravar(g,O,rest,w,dados[w],f.c);bracos.set(b,{clips});cache.set(k,clips)}}return cache.get(k)});
  const mixer=new THREE.AnimationMixer(g),A=acoes.map(c=>Object.fromEntries(Object.entries(c).map(([k,c])=>[k,mixer.clipAction(c)])));
  for(const a of A){a.fogo.setLoop(THREE.LoopOnce);a.recarga.setLoop(THREE.LoopOnce)}
@@ -111,7 +112,11 @@ export function personagem(molde,id,fuzis,dados,recargas){
    const a=A[w],novo=recarga&&!rl?'recarga':tiro&&!recarga?'fogo':null;rl=recarga;atira=tiro?.8:atira-dt;
    const solta=atual===a.fogo||atual===a.recarga?!atual.isRunning():true;
    const q=novo?a[novo]:solta?a[movendo&&atira<=0?'andar':'parado']:atual;
-   if(q!==atual||(novo==='fogo'&&!q.isRunning())){atual?.stop();q.reset();if(novo==='recarga')q.setDuration(recargas[w]);q.play();atual=q}
+   if(q!==atual||(novo==='fogo'&&!q.isRunning())){
+    const anterior=atual;q.reset().setEffectiveWeight(1);if(novo==='recarga')q.setDuration(recargas[w]);q.play();
+    if(anterior)anterior.crossFadeTo(q,.16,false);else q.fadeIn(.16);
+    atual=q
+   }
    mixer.update(dt)}}}
 // malha parada da arma (sem os braços) para os personagens segurarem
 export function fuzilDe(A){A.acts.parado.play();A.mixer.update(.1);A.vm.updateMatrixWorld(true);const g=new THREE.Group(),p=v();
