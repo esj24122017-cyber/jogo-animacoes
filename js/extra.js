@@ -39,7 +39,7 @@ function recortar(molde,quer){const m=clone(molde);m.updateMatrixWorld(true);
   for(let i=0;i<n;i+=3){const t=[0,1,2].map(k=>I?I.getX(i+k):i+k);if(t.every(ok))fica.push(...t)}
   const c=new THREE.BufferGeometry();for(const k in g.attributes)c.setAttribute(k,g.attributes[k]);c.setIndex(fica);o.geometry=c;o.visible=fica.length>0;o.frustumCulled=false});
  return m}
-const BRACO=/upperarm|forearm|hand|finger|arm_upper|arm_lower|ulna|wrist/i;
+const BRACO=/upperarm|forearm|hand|thumb|palm|f_middle|finger|arm_upper|arm_lower|ulna|wrist/i;
 const frente=(m,o)=>{if(o&&o.getWorldPosition(V()).x>0){m.rotation.y=Math.PI;m.updateMatrixWorld(true)}};
 // corpo do próprio jogador (sem cabeça e sem braços), visto ao olhar para baixo
 export function corpo(molde){
@@ -47,39 +47,49 @@ export function corpo(molde){
  const g=new THREE.Group();g.add(m);g.scale.setScalar(.5);g.visible=false;g.updateMatrixWorld(true);
  const c=[/L_Thigh|leg_upper_L/i,/R_Thigh|leg_upper_R/i].map(r=>acha(m,r)).filter(Boolean).map(o=>[o,o.quaternion.clone(),V().set(1,0,0).applyQuaternion(o.parent.getWorldQuaternion(Q()).invert())]);
  return{g,andar:(w,f)=>c.forEach(([o,q,e],i)=>o.quaternion.setFromAxisAngle(e,Math.sin(w+i*Math.PI)*.5*f).multiply(q))}}
-const ossos=o=>o.children.filter(c=>c.isBone);
-// dedos na ordem polegar, indicador ... mínimo (achados pela posição: vale para qualquer esqueleto)
-function dedos(h){h.updateWorldMatrix(true,true);const w=h.getWorldPosition(V()),p=c=>c[0].getWorldPosition(V());
- const l=ossos(h).filter(c=>!/weapon/i.test(c.name)&&ossos(c).length).map(c=>{const r=[c];while(ossos(r.at(-1)).length)r.push(ossos(r.at(-1))[0]);
-  // CS FBI: o osso "meta" fica dentro da palma e não é junta do dedo; sem ele, indicador e médio ficam sem ponta, que é criada aqui
-  if(/meta/i.test(r[0].name)){r.shift();if(r.length===3){const a=p([r[1]]),b=p([r[2]]),ponta=new THREE.Bone();ponta.position.copy(r[2].worldToLocal(b.clone().add(b.clone().sub(a).multiplyScalar(.85))));r[2].add(ponta);r.push(ponta)}}
-  return r.slice(-4)}).filter(c=>c.length===4);
- if(l.length<4)return null;l.sort((a,b)=>p(a).distanceTo(w)-p(b).distanceTo(w));const t=l.shift(),tp=p(t);l.sort((a,b)=>p(a).distanceTo(tp)-p(b).distanceTo(tp));return[t,...l]}
-// orientação da palma: pulso -> dedo médio, e do mínimo -> indicador
-function palma(h,d){const p=o=>o.getWorldPosition(V()),x=p(d[2][0]).sub(p(h)).normalize(),y=p(d[1][0]).sub(p(d.at(-1)[0]));y.addScaledVector(x,-y.dot(x)).normalize();
- return Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,V().crossVectors(x,y)))}
+// cadeias da mão destes personagens: polegar (thumb) e os outros dedos juntos (palm -> f_middle)
+const cadeia=(h,re)=>{const c=[];let o=h.children.find(x=>x.isBone&&re.test(x.name));while(o){c.push(o);o=o.children.find(x=>x.isBone)}return c};
+const base_=(x,y)=>{x.normalize();y.addScaledVector(x,-y.dot(x)).normalize();return Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,V().crossVectors(x,y)))};
+const vec=a=>V().fromArray(a);
+// pulso (relativo à arma), direção dos dedos, lado do polegar e lado da palma: [esquerda, direita]
+const PEGA=[{pos:[-.065,-.055,.05],x:[.7,.25,-.65],y:[-.3,.2,-.9],n:[.3,.95,0]},{pos:[.042,-.015,.075],x:[-.35,-.05,-.93],y:[-.1,1,0],n:[-1,0,0]}];
+// braços do personagem do jogador, posados uma vez em cada arma; animar depois quase não custa nada
 export function bracos(molde){
  const m=recortar(molde,n=>BRACO.test(n)),O={};for(const k in RE)O[k]=RE[k].map(r=>acha(m,r));
  if([...O.b,...O.a,...O.m].some(o=>!o))return null;
  frente(m,O.b[0]);m.position.set(0,-1.52,.02);
- const D=O.m.map(dedos),rest=[];for(const o of O.b)o.traverse(b=>{if(b.isBone)rest.push([b,b.quaternion.clone(),b.position.clone()])});
- const poses=new Map(),juntas=D.map(d=>d?d.flat():[]);
- return(vm,A,cam)=>{
-  if(!A.maos){A.maos=[acha(A.cena,/^Hand_L/i),acha(A.cena,/^Hand_R/i)];A.dedos=A.maos.map(dedos);A.cena.traverse(o=>{if(o.isMesh&&/arm|hand|glove|skin|sleeve/i.test(o.material.name))o.userData.braco=true})}
-  A.cena.traverse(o=>{if(o.userData.braco)o.visible=false});
-  if(m.parent!==vm)vm.add(m);for(const[o,q,p]of rest){o.quaternion.copy(q);o.position.copy(p)}vm.updateWorldMatrix(true,false);
-  A.maos.forEach((h,i)=>{const b=O.b[i],a=O.a[i],mao=O.m[i],alvo=h.getWorldPosition(V());
+ const todos=[];for(const o of O.b)o.traverse(b=>{if(b.isBone)todos.push(b)});
+ const salvar=()=>todos.map(b=>[b.quaternion.clone(),b.position.clone(),b.scale.clone()]),por=s=>todos.forEach((b,i)=>{b.quaternion.copy(s[i][0]);b.position.copy(s[i][1]);b.scale.copy(s[i][2])});
+ const rest=salvar(),poses=new Map();
+ const posar=A=>{m.removeFromParent();por(rest);m.updateMatrixWorld(true);
+  O.m.forEach((mao,i)=>{const b=O.b[i],a=O.a[i],P=PEGA[i],alvo=(i?A.grip:A.apoio).clone().add(vec(P.pos));
    // se o braço não alcança a arma, o ombro avança
-   const S=b.getWorldPosition(V()),E=a.getWorldPosition(V()),max=(S.distanceTo(E)+E.distanceTo(mao.getWorldPosition(V())))*.97,sobra=S.distanceTo(alvo)-max;
+   b.updateWorldMatrix(true,false);const S=b.getWorldPosition(V()),E=a.getWorldPosition(V()),max=(S.distanceTo(E)+E.distanceTo(mao.getWorldPosition(V())))*.96,sobra=S.distanceTo(alvo)-max;
    if(sobra>0){S.lerp(alvo,sobra/(sobra+max));b.position.copy(b.parent.worldToLocal(S))}
-   // mão um pouco maior, para fechar melhor na arma (as da animação original são maiores)
-   mao.scale.setScalar(1.2);
-   ik(b,a,mao,alvo,V().set(i?.7:-.7,-1,.2).applyQuaternion(cam.quaternion));
-   const da=A.dedos[i],dc=D[i];if(!da||!dc)return;mao.updateWorldMatrix(true,false);h.updateWorldMatrix(true,false);
-   const r=palma(h,da).multiply(palma(mao,dc).invert()).multiply(mao.getWorldQuaternion(Q()));
+   mao.scale.setScalar(1.15);ik(b,a,mao,alvo,V().set(i?.7:-.7,-1,.2));
+   const pol=cadeia(mao,/thumb/i),ded=cadeia(mao,/palm|middle/i);if(pol.length<2||ded.length<2)return;
+   mao.updateWorldMatrix(true,true);
+   const w=o=>o.getWorldPosition(V()),atual=base_(w(ded[1]).sub(w(mao)),w(pol[1]).sub(w(ded[1])));
+   const x=vec(P.x).normalize(),y=vec(P.y),n=vec(P.n);n.addScaledVector(x,-n.dot(x)).normalize();
+   const r=base_(x.clone(),y.clone()).multiply(atual.invert()).multiply(mao.getWorldQuaternion(Q()));
    mao.quaternion.copy(mao.parent.getWorldQuaternion(Q()).invert().multiply(r));
-   // os dedos só são recalculados no tiro e na recarga; no resto do tempo a pose é reaproveitada
-   const chave=A.vm.id+':'+i,mexe=A.acts.recarga.isRunning()||A.acts.fogo.isRunning(),salva=poses.get(chave);
-   if(salva&&!mexe){juntas[i].forEach((o,k)=>o.quaternion.copy(salva[k]));return}
-   dc.forEach((c,j)=>{const w=da[Math.min(j,da.length-1)];for(let k=0;k<3;k++)mirar(c[k],c[k+1],w[k+1].getWorldPosition(V()).sub(w[k].getWorldPosition(V())))});
-   if(mexe)poses.delete(chave);else poses.set(chave,juntas[i].map(o=>o.quaternion.clone()))})}}
+   // dedos fechando em volta da arma
+   const dobra=(c,k,dir)=>c[k+1]&&mirar(c[k],c[k+1],dir),mix=(a,b,c)=>x.clone().multiplyScalar(a).addScaledVector(y,b).addScaledVector(n,c);
+   dobra(ded,0,mix(.97,0,.25));dobra(ded,1,mix(.3,0,.95));dobra(pol,0,mix(.6,.55,.45));dobra(pol,1,mix(.85,0,.5))});
+  // direções "para baixo" e "para trás" no espaço do ombro esquerdo (recarga)
+  const b=O.b[0];b.parent.updateWorldMatrix(true,false);const S=b.getWorldPosition(V()),z=b.parent.worldToLocal(S.clone());
+  return{s:salvar(),p:b.position.clone(),baixo:b.parent.worldToLocal(S.clone().add(V().set(0,-1,0))).sub(z),tras:b.parent.worldToLocal(S.clone().add(V().set(0,0,1))).sub(z)}};
+ return(A,recarga=0)=>{
+  let p=poses.get(A.vm.id);if(!p)poses.set(A.vm.id,p=posar(A));
+  if(A.braco!==m||m.parent!==A.vm){A.braco?.removeFromParent();A.vm.add(m);A.braco=m;m.userData.arma=null}
+  if(m.userData.arma!==A.vm.id){por(p.s);m.userData.arma=A.vm.id}
+  O.b[0].position.copy(p.p).addScaledVector(p.baixo,recarga*.2).addScaledVector(p.tras,recarga*.08)}}
+// movimento da arma e dos braços na 1ª pessoa: troca, coice e recarga, tudo por cálculo (sem piscar)
+const passo=(a,b,x)=>THREE.MathUtils.smoothstep(x,a,b);
+export function animarVm(A,dt,rl){
+ A.tf+=dt;A.sobe=Math.max(0,A.sobe-dt*4);
+ const t=rl??0,alvo=rl===null?0:passo(0,.18,t)*(1-passo(.78,1,t));A.e+=(alvo-A.e)*Math.min(1,dt*20);
+ const c=A.tf<1?Math.min(1,A.tf*45)*Math.exp(-A.tf*(A.c===2?8:17)):0,s=A.sobe*A.sobe;
+ A.vm.position.set(0,-.05*A.e-.16*s,(A.c?.055:.04)*c);
+ A.vm.rotation.x+=c*(A.c===2?.13:.08)+A.e*.2-s*.5;A.vm.rotation.y=A.e*.12;A.vm.rotation.z=A.e*.45;
+ return rl===null?0:passo(.2,.45,t)*(1-passo(.55,.78,t))}

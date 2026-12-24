@@ -10,15 +10,17 @@ export function criarPernas(g,coxas){
  const P=coxas.filter(Boolean).map(c=>{const j=acha(c,/calf|leg_?lower/i),pe=j&&acha(j,/foot|ankle/i);if(!pe)return null;
   return{c,j,pe,r:[c,j,pe].map(o=>o.quaternion.clone()),casa:raiz.worldToLocal(pe.getWorldPosition(V())),giro:pe.getWorldQuaternion(Q()),quadril:raiz.worldToLocal(c.getWorldPosition(V()))}}).filter(Boolean);
  const y0=g.position.y,esc=raiz.scale.x,H=P.length?(P[0].quadril.y)*esc:.5,passo=H*1.3;
- let ant=null,t0=0,fase=0,amp=0,dx=0,dz=-1,queda=0,mola=0,molaV=0,noAr=false,quadro=0;const chao=[];
+ let ant=null,t0=0,fase=0,amp=0,dx=0,dz=-1,queda=0,mola=0,molaV=0,noAr=false,quadro=0,ritmo=0;const chao=[];
  return e=>{const agora=performance.now()/1000,dt=Math.min(.1,agora-t0);t0=agora;
   for(const p of P)[p.c,p.j,p.pe].forEach((o,i)=>o.quaternion.copy(p.r[i]));
-  quadro++;if(!e||!raiz.visible||!ant||dt<=0){ant=e&&e.slice(0,4);amp=mola=molaV=0;g.position.y=y0;g.rotation.set(0,0,0);return}
+  quadro++;if(!e||!raiz.visible||!ant||dt<=0){ant=e&&e.slice(0,4);amp=mola=molaV=ritmo=0;g.position.y=y0;g.rotation.set(0,0,0);return}
   const mx=e[0]-ant[0],mz=e[2]-ant[2],vy=(e[1]-ant[1])/dt,d=Math.hypot(mx,mz),vel=d/dt,yaw=e[3];ant=e.slice(0,4);
   // direção do movimento no espaço do personagem: frente, trás, lados e diagonais
   if(d>1e-4&&vel<9){const k=Math.min(1,dt*9),c=Math.cos(yaw),s=Math.sin(yaw);dx+=((mx*c-mz*s)/d-dx)*k;dz+=((mx*s+mz*c)/d-dz)*k}
-  amp+=((vel>.15&&vel<9?Math.min(1,vel/1.5):0)-amp)*Math.min(1,dt*8);
-  if(vel<9)fase=(fase+d/(passo*1.6))%1;
+  // velocidade suavizada: posições da rede chegam em pulsos e o passo travava
+  if(vel<9)ritmo+=(vel-ritmo)*Math.min(1,dt*7);
+  amp+=((ritmo>.15?Math.min(1,ritmo/1.5):0)-amp)*Math.min(1,dt*8);
+  if(amp>.01)fase=(fase+ritmo*dt/(passo*1.6))%1;
   const ar=Math.abs(vy)>1;if(noAr&&!ar)molaV-=Math.min(1.2,queda*.3);noAr=ar;queda=ar?Math.max(0,-vy):0;
   molaV+=(-mola*120-molaV*14)*dt;mola+=molaV*dt;
   const base=e[1];raiz.updateMatrixWorld(true);let desce=0;
