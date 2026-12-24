@@ -29,7 +29,7 @@ export function criarArsenal(scene,S,explodir,facada){
  const luz=new THREE.MeshBasicMaterial({color:0xffb347,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
  const fogo=new THREE.Mesh(new THREE.SphereGeometry(1,16,10),luz);fogo.visible=false;scene.add(fogo);
  const cacos=Array.from({length:24},()=>{const m=new THREE.Mesh(bola,luz);m.visible=false;scene.add(m);return{m,v:new THREE.Vector3()}});let chama=0;
- const arco=new THREE.Line(new THREE.BufferGeometry().setFromPoints(Array.from({length:30},()=>new THREE.Vector3())),new THREE.LineBasicMaterial({color:0xffe08a}));arco.frustumCulled=false;arco.visible=false;scene.add(arco);
+ const arco=new THREE.Line(new THREE.BufferGeometry().setFromPoints(Array.from({length:30},()=>new THREE.Vector3())).setAttribute('normal',new THREE.Float32BufferAttribute(90,3)),new THREE.LineBasicMaterial({color:0xffe08a}));arco.frustumCulled=false;arco.visible=false;scene.add(arco);
  const p=new THREE.Vector3(),v=new THREE.Vector3();
  const arremesso=c=>{const{E,yaw,pitch}=c,cp=Math.cos(pitch);p.set(E[0],E[1]+.75,E[2]);v.set(-Math.sin(yaw)*cp*6,Math.sin(pitch)*6+2,-Math.cos(yaw)*cp*6)};
  const corte=()=>{const e=document.createElement('div');e.style.cssText='position:fixed;left:20%;top:50%;width:60%;height:4px;background:#fff;rotate:-25deg;pointer-events:none;box-shadow:0 0 12px #fff';document.body.append(e);e.animate([{scale:'0 1',opacity:1},{scale:'1 1',opacity:0}],220).onfinish=()=>e.remove()};

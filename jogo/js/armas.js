@@ -4,39 +4,39 @@ import * as THREE from 'three';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
 // eye: onde fica o olho do jogador dentro do arquivo de cada arma
 export const ARMAS=[
- {nome:'Pistola',voz:['tiro_pistola',1.1,3500,180],c:0,low:'MSR',arq:'fps_pistol_animations',eye:[0,.216,0],s:1,mag:15,cool:.22,dano:34,rec:1.5,fogo:/Fire/,recarga:/Reload_easy/,som:2600},
- {nome:'Saiga',voz:['tiro_saiga',.8,1600,90],c:1,low:'MG5',arq:'fps_saiga_animations',eye:[0,.473,0],s:.62,mag:8,cool:.4,dano:50,rec:2,fogo:/Fire/,recarga:/Reload_Fast/,som:1500},
- {nome:'Sniper',voz:['tiro_saiga',.6,5000,60],c:2,low:'SNIPER1',arq:'fps_animations_sniper_rifle',eye:[0,.23,0],s:1,mag:5,cool:1.6,dano:100,rec:3.2,fogo:/Shot_nosight/,recarga:/Reload$/,som:900},
- {nome:'M-Um',voz:['tiro_saiga',1.15,2800,130],c:1,low:'MG1',mag:30,cool:0.11,dano:22,rec:2,arq:'fps_saiga_animations',eye:[0,.473,0],s:.62,fogo:/Fire/,recarga:/Reload_Fast/,som:1500},
- {nome:'M-Dois',voz:['tiro_saiga',.95,2200,110],c:1,low:'MG2',mag:25,cool:0.14,dano:27,rec:2.1,arq:'fps_saiga_animations',eye:[0,.473,0],s:.62,fogo:/Fire/,recarga:/Reload_Fast/,som:1500},
- {nome:'Compacta',voz:['tiro_pistola',1.45,4500,220],c:1,low:'MG3',mag:35,cool:0.09,dano:19,rec:2.3,arq:'fps_saiga_animations',eye:[0,.473,0],s:.62,fogo:/Fire/,recarga:/Reload_Fast/,som:1500},
- {nome:'M-Quatro',voz:['tiro_saiga',.72,1900,80],c:1,low:'MG4',mag:20,cool:0.2,dano:36,rec:1.9,arq:'fps_saiga_animations',eye:[0,.473,0],s:.62,fogo:/Fire/,recarga:/Reload_Fast/,som:1500},
- {nome:'Lançador',voz:['tiro_longe',.7,700,70],raio:1,c:1,low:'GL1',mag:6,cool:0.8,dano:80,rec:3,arq:'fps_saiga_animations',eye:[0,.473,0],s:.62,fogo:/Fire/,recarga:/Reload_Fast/,som:1500},
- {nome:'RPG',voz:['tiro_longe',.45,1000,45],raio:1,c:2,low:'RPG',mag:1,cool:1.5,dano:100,rec:3.2,arq:'fps_animations_sniper_rifle',eye:[0,.23,0],s:1,fogo:/Shot_nosight/,recarga:/Reload$/,som:900}];
-// troca a arma antiga pela low poly, presa ao osso principal: herda tiro, recarga e passos
+ {nome:'Pistola',voz:['tiro_pistola',1.1,3500,180],c:0,low:'MSR',arq:'fps_pistol_animations',cx:-.0556,eye:[0,.216,0],s:1,mag:15,cool:.22,dano:34,rec:1.5,fogo:/Fire/,recarga:/Reload_easy/,som:2600},
+ {nome:'Saiga',voz:['tiro_saiga',.8,1600,90],c:1,low:'MG5',arq:'fps_saiga_animations',cx:-.1221,eye:[0,.473,0],s:.62,mag:8,cool:.4,dano:50,rec:2,fogo:/Fire/,recarga:/Reload_Fast/,som:1500},
+ {nome:'Sniper',voz:['tiro_saiga',.6,5000,60],c:2,low:'SNIPER1',arq:'fps_animations_sniper_rifle',cx:-.0577,eye:[0,.23,0],s:1,mag:5,cool:1.6,dano:100,rec:3.2,fogo:/Shot_nosight/,recarga:/Reload$/,som:900},
+ {nome:'M-Um',voz:['tiro_saiga',1.15,2800,130],c:1,low:'MG1',mag:30,cool:0.11,dano:22,rec:2,arq:'fps_saiga_animations',cx:-.1221,eye:[0,.473,0],s:.62,fogo:/Fire/,recarga:/Reload_Fast/,som:1500},
+ {nome:'M-Dois',voz:['tiro_saiga',.95,2200,110],c:1,low:'MG2',mag:25,cool:0.14,dano:27,rec:2.1,arq:'fps_saiga_animations',cx:-.1221,eye:[0,.473,0],s:.62,fogo:/Fire/,recarga:/Reload_Fast/,som:1500},
+ {nome:'Compacta',voz:['tiro_pistola',1.45,4500,220],c:1,low:'MG3',mag:35,cool:0.09,dano:19,rec:2.3,arq:'fps_saiga_animations',cx:-.1221,eye:[0,.473,0],s:.62,fogo:/Fire/,recarga:/Reload_Fast/,som:1500},
+ {nome:'M-Quatro',voz:['tiro_saiga',.72,1900,80],c:1,low:'MG4',mag:20,cool:0.2,dano:36,rec:1.9,arq:'fps_saiga_animations',cx:-.1221,eye:[0,.473,0],s:.62,fogo:/Fire/,recarga:/Reload_Fast/,som:1500},
+ {nome:'Lançador',voz:['tiro_longe',.7,700,70],raio:1,c:1,low:'GL1',mag:6,cool:0.8,dano:80,rec:3,arq:'fps_saiga_animations',cx:-.1221,eye:[0,.473,0],s:.62,fogo:/Fire/,recarga:/Reload_Fast/,som:1500},
+ {nome:'RPG',voz:['tiro_longe',.45,1000,45],raio:1,c:2,low:'RPG',mag:1,cool:1.5,dano:100,rec:3.2,arq:'fps_animations_sniper_rifle',cx:-.0577,eye:[0,.23,0],s:1,fogo:/Shot_nosight/,recarga:/Reload$/,som:900}];
+// os arquivos de animação só têm ossos; a arma low poly vai, presa ao osso principal: herda tiro, recarga e passos
 let pacote;
 // [comprimento na tela, posição do punho a partir da coronha]
 const FORMA={MSR:[.24,.2],MG5:[.66,.36],SNIPER1:[.62,.36,.3],MG1:[.62,.38],MG2:[.72,.34],MG3:[.52,.36],MG4:[.66,.36],GL1:[.55,.25],RPG:[.8,.45,.22]};
-async function lowPoly(gl,g,nome,s){
+async function lowPoly(gl,g,nome,s,cx){
  const fonte=(await(pacote??=gl.loadAsync('modelos/armas_mapa.glb'))).scene;fonte.updateMatrixWorld(true);
  const mx=new THREE.AnimationMixer(g.scene);mx.clipAction(g.animations.find(c=>/Idle/.test(c.name))).play();mx.update(0);g.scene.updateMatrixWorld(true);
- const velhas=[],caixa=new THREE.Box3();let osso;
- g.scene.traverse(o=>{if(o.isBone&&!osso&&/^(PBody|Saiga|Body)_/.test(o.name))osso=o;if(o.isMesh&&!/arm/i.test(o.material.name)){o.skeleton?.update();velhas.push(o);caixa.union(new THREE.Box3().setFromObject(o,true))}});
+ const vazias=[];let osso;
+ g.scene.traverse(o=>{if(o.isBone&&!osso&&/^(PBody|Saiga|Body)_/.test(o.name))osso=o;if(o.isMesh&&!/arm/i.test(o.material.name)){vazias.push(o)}});
  let peca;fonte.traverse(o=>{if(o.isMesh&&o.name.startsWith(nome))peca=o});
  // no pacote: cano em +Z e topo em -X; vira o topo para +Y
  const geo=peca.geometry.clone().applyMatrix4(peca.matrixWorld).applyMatrix4(new THREE.Matrix4().makeRotationZ(-Math.PI/2));geo.center();geo.computeBoundingBox();
  const d=geo.boundingBox.getSize(new THREE.Vector3()),[comp,punho,frente=0]=FORMA[nome],k=comp/s/d.z,mao=new THREE.Vector3();g.scene.traverse(o=>{if(o.isBone&&!mao.lengthSq()&&/^Hand_R/i.test(o.name))o.getWorldPosition(mao)});const m=new THREE.Mesh(geo,peca.material.clone());
- m.scale.setScalar(k);m.position.set(caixa.getCenter(new THREE.Vector3()).x,mao.y+.03/s+d.y*k*.18,mao.z+(.07+frente)/s+d.z*k*(.5-punho));m.material.name='fuzil';m.frustumCulled=false;m.material.metalness=0;m.material.roughness=.85;
- g.scene.add(m);m.updateMatrixWorld(true);osso.attach(m);for(const o of velhas)o.removeFromParent();mx.stopAllAction()}
+ m.scale.setScalar(k);m.position.set(cx,mao.y+.03/s+d.y*k*.18,mao.z+(.07+frente)/s+d.z*k*(.5-punho));m.material.name='fuzil';m.frustumCulled=false;m.material.metalness=0;m.material.roughness=.85;
+ g.scene.add(m);m.updateMatrixWorld(true);osso.attach(m);for(const o of vazias)o.removeFromParent();mx.stopAllAction()}
 const rigs={};
 export async function arma(gl,a){
  const o0=await(rigs[a.arq]??=gl.loadAsync(`modelos/${a.arq}.glb`)),g={scene:clone(o0.scene),animations:o0.animations,parser:o0.parser},P=g.parser,espera=[];
  g.scene.traverse(o=>{if(!o.isMesh)return;o.frustumCulled=false;const m=o.material,i=P.associations.get(m)?.materials;
-  const t=P.json.materials[i]?.extensions?.KHR_materials_pbrSpecularGlossiness?.diffuseTexture;
+  const t=P.json.materials?.[i]?.extensions?.KHR_materials_pbrSpecularGlossiness?.diffuseTexture;
   if(t)espera.push(P.getDependency('texture',t.index).then(x=>{x.colorSpace=THREE.SRGBColorSpace;m.map=x;m.color.set(0xffffff);m.needsUpdate=true}));
   m.metalness=0;m.roughness=.85;m.envMapIntensity=0});
  await Promise.all(espera);
- await lowPoly(gl,g,a.low,a.s);
+ await lowPoly(gl,g,a.low,a.s,a.cx);
  const vm=new THREE.Group(),giro=new THREE.Group();giro.rotation.y=Math.PI;giro.scale.setScalar(a.s);
  g.scene.position.set(-a.eye[0],-a.eye[1],-a.eye[2]);giro.add(g.scene);vm.add(giro);
  const mixer=new THREE.AnimationMixer(g.scene),ac=re=>mixer.clipAction(g.animations.find(c=>re.test(c.name)));

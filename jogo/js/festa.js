@@ -19,7 +19,7 @@ export function criarNomes(){
    if(e[4]<=0||n>16)return;p.project(cam);if(p.z>1||Math.abs(p.x)>1||Math.abs(p.y)>1)return;if(parede&&parede(cam.position,d.divideScalar(n),n)<n-.05)return;
    const l=L[i];l.textContent=nome;l.style.display='block';l.style.transform=`translate(${(p.x+1)*innerWidth/2}px,${(1-p.y)*innerHeight/2}px) translate(-50%,-100%)`}}}
 export function criarAmbiente(scene){
- const N=160,a=new Float32Array(N*3).map(()=>Math.random()*6-3),g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(a,3));
+ const N=160,a=new Float32Array(N*3).map(()=>Math.random()*6-3),g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(a,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N*3,3));
  const m=new THREE.PointsMaterial({color:0xffe6c0,size:1,transparent:true,opacity:.5,depthWrite:false}),pts=new THREE.Points(g,m);pts.frustumCulled=false;scene.add(pts);
  const cima=new THREE.Vector3(0,1,0),o=new THREE.Vector3();let dentro=0,alvo=0,espera=0;
  return(dt,cam,parede)=>{if((espera-=dt)<0&&parede){espera=.3;alvo=parede(o.copy(cam.position),cima,6)<6?1:0}

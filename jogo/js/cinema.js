@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import {pass,uv,uniform,vec2,vec3,vec4,float,mix,luminance,smoothstep,fract,sin,dot} from 'three/tsl';
 // cada filtro: saturação, contraste, cor das sombras, cor das luzes
-const FILTROS=[[.68,1.12,[.88,.98,1.08],[1.06,1,.92]]];
+const FILTROS=[[1.15,1.04,[.98,1,1.03],[1.03,1.01,.98]]];
 export function criarCinema(R,scene,cam){
  const giro=uniform(new THREE.Vector2()),zoom=uniform(0),tempo=uniform(0),dano=uniform(0),prontos=new Map();
  function montar(nivel,filtro){
