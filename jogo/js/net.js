@@ -40,15 +40,18 @@ export async function entrar(nome,cb){
  const fechar=()=>{vivo=false;clearInterval(timer);peer?.destroy()};
  try{peer=await abrir(sid)}catch(e){if(e.type!=='unavailable-id')throw e}
  if(peer){const s=sala(cb.modo);
-  peer.on('connection',c=>{c.on('data',d=>{if(vivo&&d&&c.open)c.send(s.sync(d,c.peer))});c.on('close',()=>s.sair(c.peer))});
+  const conns=new Set(),guardados=[];
+  const repassa=(d,de)=>{if(d.bake.i===0)guardados.length=0;guardados.push(d);for(const o of conns)if(o!==de&&o.open)o.send(d)};
+  peer.on('connection',c=>{c.on('open',()=>{conns.add(c);for(const d of guardados)c.send(d)});c.on('close',()=>conns.delete(c));
+   c.on('data',d=>{if(!vivo||!d||!c.open)return;if(d.bake){repassa(d,c);cb.bake(d.bake)}else c.send(s.sync(d,c.peer))});c.on('close',()=>s.sair(c.peer))});
   peer.on('disconnected',()=>{if(vivo&&!peer.destroyed)peer.reconnect()});
   const tick=()=>cb.snapshot(s.sync(cb.estado(),'host'));tick();timer=setInterval(tick,50);
-  return{host:true,fechar}}
+  return{host:true,fechar,enviar:d=>repassa(d)}}
  peer=await abrir();
  const c=peer.connect(sid,{reliable:true,serialization:'json'});
  await new Promise((ok,no)=>{const t=setTimeout(()=>{peer.destroy();no(new Error('não conectou ao dono da sala'))},12000);c.once('open',()=>{clearTimeout(t);ok()})});
  const caiu=()=>{if(!vivo)return;fechar();cb.caiu()};
  let ultimo=performance.now();
- c.on('data',d=>{ultimo=performance.now();if(vivo)cb.snapshot(d)});c.on('close',caiu);
+ c.on('data',d=>{ultimo=performance.now();if(vivo)d.bake?cb.bake(d.bake):cb.snapshot(d)});c.on('close',caiu);
  timer=setInterval(()=>{if(performance.now()-ultimo>7000)return caiu();if(c.open)c.send(cb.estado())},50);
- return{host:false,fechar}}
+ return{host:false,fechar,enviar:d=>c.send(d)}}

@@ -1,5 +1,5 @@
 // tela de carregamento: baixa os modelos uma única vez, medindo os bytes, e só libera o menu no fim
-const $=id=>document.getElementById(id),baixando=new Map(),TOTAL=9+6*7; // pesos aproximados em MB
+const $=id=>document.getElementById(id),baixando=new Map(),TOTAL=27+6*7; // pesos aproximados em MB
 let feitos=0,pct=0;
 function mostrar(min=0,texto){
  let d=0;for(const a of baixando.values())d+=a.f*a.w;
@@ -9,7 +9,7 @@ function mostrar(min=0,texto){
 const sw=navigator.serviceWorker,guarda=!sw||sw.controller?null:new Promise(r=>{sw.addEventListener('controllerchange',r,{once:true});setTimeout(r,3000)});
 export async function baixa(url,tentativa=1){
  await guarda;
- const a={f:0,w:url.includes('mapa')?9:7};baixando.set(url,a);
+ const a={f:0,w:url.includes('mapa')?27:7};baixando.set(url,a);
  try{const r=await fetch(url);if(!r.ok)throw Error(`${r.status} ${url}`);
   const total=+r.headers.get('content-length')||a.w*1048576,leitor=r.body.getReader(),partes=[];let n=0;
   for(;;){const{done,value}=await leitor.read();if(done)break;partes.push(value);n+=value.length;a.f=Math.min(.99,n/total);mostrar()}
