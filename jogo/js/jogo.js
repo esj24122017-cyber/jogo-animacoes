@@ -12,10 +12,10 @@ import {criarSons}from './sons.js';
 import {criarBots}from './bots.js';
 import './atualiza.js';
 import {quadro,periodo} from './ritmo.js';
-import {texturas} from './texturas.js';
 import {baixa,etapa,pronto,falha} from './carrega.js';
 import * as HUD from './hud.js';
-import {criarClarao,clarao,ultra,corComClarao} from './clarao.js';
+import {criarClarao,clarao,ultra,corBake} from './clarao.js';
+import {texture,uv} from 'three/tsl';
 import {criarTrilha,criarPodio,criarNomes,criarAmbiente} from './festa.js';
 import {criarCinema} from './cinema.js';
 import {criarCartuchos} from './cartuchos.js';
@@ -44,17 +44,21 @@ const F=(p,l)=>new Float32Array(W.memory.buffer,p,l);
 const ents=F(W.ents(),64),game=F(W.game(),8),linhas=Array.from({length:8},(_,i)=>ents.subarray(i*8,i*8+8));
 let mapa3d;const texs=[],gl=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);const andamento=etapa;gl.loadAsync=async url=>gl.parseAsync(await baixa(url),'modelos/');let ready=false,queued=false,mixer,acts={},box;
 const loading=(async()=>{
- const map=andamento((await gl.loadAsync(`modelos/mapa.glb`)).scene);const S=.45;map.scale.setScalar(S);map.position.y=.25*S;map.traverse(o=>{const m=o.material;if(!m)return;m.side=THREE.DoubleSide;m.metalness=0;if(m.map){m.map.anisotropy=cfg.tex;texs.push(m.map)}});scene.add(map);map.updateMatrixWorld(true);const troca=new Map();map.traverse(o=>{const m=o.material;if(!m||m.isMeshBasicMaterial)return;let n=troca.get(m);
-  if(!n){n=new THREE.MeshLambertMaterial({name:m.name,map:m.map,color:m.color,side:m.side,alphaTest:m.alphaTest,transparent:m.transparent,opacity:m.opacity,vertexColors:m.vertexColors,normalMap:movel?null:m.normalMap,emissive:m.emissive,emissiveMap:m.emissiveMap,aoMap:m.aoMap});if(m.map)n.colorNode=corComClarao;troca.set(m,n)}o.material=n});map.traverse(o=>{o.matrixAutoUpdate=false;o.matrixWorldAutoUpdate=false});
+ const map=andamento((await gl.loadAsync(`modelos/mapa.glb`)).scene);map.traverse(o=>{const m=o.material;if(!m)return;m.side=THREE.DoubleSide;m.metalness=0;if(m.map){m.map.anisotropy=cfg.tex;texs.push(m.map)}});scene.add(map);map.updateMatrixWorld(true);const troca=new Map();
+ // iluminação já pintada na textura: o material não recebe luz. As folhas são recortadas por uma máscara à parte
+ const recorte=await new THREE.TextureLoader().loadAsync('modelos/mapa_recorte.webp');recorte.flipY=false;
+ map.traverse(o=>{const m=o.material;if(!m||m.isMeshBasicMaterial)return;let n=troca.get(m);
+  if(!n){n=new THREE.MeshBasicNodeMaterial({name:m.name,map:m.map,side:m.side});n.lights=false;n.colorNode=corBake;if(m.name==='bake_recorte'){n.opacityNode=texture(recorte,uv(1)).r;n.alphaTest=.5}troca.set(m,n)}o.material=n});map.traverse(o=>{o.matrixAutoUpdate=false;o.matrixWorldAutoUpdate=false});
  const T=F(W.tris(),2600000),v=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()],e=new THREE.Triangle();let n=0;
  map.traverse(o=>{if(!o.isMesh)return;const p=o.geometry.attributes.position,I=o.geometry.index,N=I?I.count:p.count;for(let i=0;i<N&&n<2599990;i+=3){v.forEach((q,j)=>q.fromBufferAttribute(p,I?I.getX(i+j):i+j).applyMatrix4(o.matrixWorld));if(e.set(...v).getArea()<.01)continue;for(const q of v){T[n++]=q.x;T[n++]=q.y;T[n++]=q.z}}});
- W.load(n);camera3=criarTerceira(T,n);reforco=criarBots(camera3.parede);HUD.mapa(T,n);otimizar(map,scene);mapa3d=map;await texturas(map,cfg.hd,cfg.tex);box=true;
+ W.load(n);camera3=criarTerceira(T,n);reforco=criarBots(camera3.parede);HUD.mapa(T,n);otimizar(map,scene);mapa3d=map;box=true;
 })();
 const vm=new THREE.Group();cam.add(vm);scene.add(cam);let armas=[],qual=0,A=null,flashO=0;
 const sol=new THREE.DirectionalLight(0xffe2b8,1.3);sol.position.set(3,5,2);scene.add(sol);scene.environment=scene.background;scene.environmentIntensity=.25;
 criarClarao(cam);
 const nomeDe=c=>srv?.players.find(p=>p.c===c)?.nome||NOMES[c];
 const names=['Você','Falcão','Lobo','Víbora','Corvo','Urso','Tigre','Águia'];
+let play=false; // antes de equipar(), que roda já na carga
 const equipar=i=>{qual=(i+ARMAS.length)%ARMAS.length;const a=ARMAS[qual];W.weapon(a.mag,a.cool,a.dano,a.rec);if(play)S.toca('troca',.6);[...$('armas').children].forEach((b,k)=>b.classList.toggle('on',k===qual));if(!armas.length)return;A=armas[qual];vm.clear();vm.add(A.vm);A.mixer.stopAllAction();A.acts.parado.reset().play()};
 let bots=[],avatares=[],meu=0;try{meu=Math.max(0,Math.min(2,+localStorage.getItem('char')||0))}catch{}
 let corpos=[];
@@ -80,7 +84,7 @@ ARMAS.forEach((a,i)=>{const b=document.createElement('button');b.textContent=a.n
 let aim=0,aiming=0,mira=0,lente=0;
 const campo=new THREE.Frustum(),mat4=new THREE.Matrix4(),bola=new THREE.Sphere(new THREE.Vector3(),1.2);
 const touch=matchMedia('(pointer:coarse)').matches,keys={},id=Math.random().toString(36).slice(2);
-let yaw=0,pitch=0,fire=0,end=0,t0=performance.now(),play=false,wasReload=false,joy=[0,0],jump=0,reload=0;
+let yaw=0,pitch=0,fire=0,end=0,t0=performance.now(),wasReload=false,joy=[0,0],jump=0,reload=0;
 let mortes=0,srv=null,rede=null,entrando=false,match=0,hits=[],slots=[],shotFlag=0,multi=false,tomados=[];
 let camY=0,fov=80,roll=0,bob=0,kick=0,dip=0,turn=0,speed=0,px=0,py=0,pz=0,vyS=0;
 let sens=1,cm=1;for(const[i,set]of[['os',v=>sens=v],['oc',v=>cm=v],['ob',v=>R.toneMappingExposure=v],['ot',v=>document.documentElement.style.setProperty('--k',v)]]){try{const v=localStorage.getItem(i);if(v!==null)$(i).value=v}catch{}set(+$(i).value);$(i).oninput=()=>{set(+$(i).value);try{localStorage.setItem(i,$(i).value)}catch{}}}
@@ -94,7 +98,7 @@ const trocar=c=>{if(c===meu||tomados.includes(c))return;meu=c;try{localStorage.s
 NOMES.forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>trocar(i);$('chars').append(b)});pintar();
 abas.forEach(a=>a.onclick=()=>{const on=!a.classList.contains('on');abas.forEach(x=>x.classList.toggle('on',on&&x===a));secs.forEach((s,i)=>s.hidden=!on||i!=a.dataset.s)});
 oncontextmenu=e=>e.preventDefault();
-const aplicar=()=>{PMAX=escala=cfg.res/100;R.setPixelRatio(escala);cam.far=cfg.dist;cam.updateProjectionMatrix();scene.environment=cfg.ref?scene.background:null;ultra.value=cfg.luz;sol.intensity=cfg.luz?2.2:1.3;scene.environmentIntensity=cfg.luz?.5:.25;for(const t of texs){t.anisotropy=cfg.tex;t.needsUpdate=true}if(mapa3d)texturas(mapa3d,cfg.hd,cfg.tex)};
+const aplicar=()=>{PMAX=escala=cfg.res/100;R.setPixelRatio(escala);cam.far=cfg.dist;cam.updateProjectionMatrix();scene.environment=cfg.ref?scene.background:null;ultra.value=cfg.luz;sol.intensity=cfg.luz?2.2:1.3;scene.environmentIntensity=cfg.luz?.5:.25;for(const t of texs){t.anisotropy=cfg.tex;t.needsUpdate=true}};
 const desenhar=()=>{$('gfx').innerHTML=ITENS.map(([k,n,o,f=v=>v?'Ligado':'Desligado'])=>`<p>${n}<select data-k="${k}">${o.map(v=>`<option value="${v}"${v==cfg[k]?' selected':''}>${f(v)}</option>`).join('')}</select></p>`).join('');document.querySelectorAll('.pr button[data-p]').forEach(b=>b.classList.toggle('on',Object.entries(PRE[b.dataset.p]).every(([k,v])=>cfg[k]==v)))};
 const mudar=novo=>{const aa=cfg.aa;Object.assign(cfg,novo);let salvo=false;try{localStorage.setItem('gfx4',JSON.stringify(cfg));salvo=true}catch{}aplicar();desenhar();if(aa!=cfg.aa&&salvo){if(!play)location.reload();else $('gfx').insertAdjacentHTML('beforeend','<p><b>Antialiasing muda ao recarregar</b></p>')}};
 document.querySelectorAll('.pr button[data-p]').forEach(b=>b.onclick=()=>mudar(PRE[b.dataset.p]));$('gfx').onchange=e=>mudar({[e.target.dataset.k]:+e.target.value});aplicar();desenhar();
