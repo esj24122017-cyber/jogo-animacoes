@@ -43,10 +43,9 @@ const BRACO=/upperarm|forearm|hand|finger|arm_upper|arm_lower|ulna|wrist/i;
 const frente=(m,o)=>{if(o&&o.getWorldPosition(V()).x>0){m.rotation.y=Math.PI;m.updateMatrixWorld(true)}};
 // corpo do próprio jogador (sem cabeça e sem braços), visto ao olhar para baixo
 export function corpo(molde){
- const modelo=molde.userData?.modelo||'poe',O={b:[new RegExp('^L_UpperArm_'+modelo+'$','i'),new RegExp('^R_UpperArm_'+modelo+'$','i')]};
- const m=recortar(molde,n=>!BRACO.test(n)&&!/head|neck|eye|jaw/i.test(n));frente(m,acha(m,O.b[0]));
+ const m=recortar(molde,n=>!BRACO.test(n)&&!/head|neck|eye|jaw/i.test(n));frente(m,acha(m,RE.b[0]));
  const g=new THREE.Group();g.add(m);g.scale.setScalar(.5);g.visible=false;g.updateMatrixWorld(true);
- const c=[new RegExp('^L_Thigh_'+modelo+'$','i'),new RegExp('^R_Thigh_'+modelo+'$','i')].map(r=>acha(m,r)).filter(Boolean).map(o=>[o,o.quaternion.clone(),V().set(1,0,0).applyQuaternion(o.parent.getWorldQuaternion(Q()).invert())]);
+ const c=[/L_Thigh|leg_upper_L/i,/R_Thigh|leg_upper_R/i].map(r=>acha(m,r)).filter(Boolean).map(o=>[o,o.quaternion.clone(),V().set(1,0,0).applyQuaternion(o.parent.getWorldQuaternion(Q()).invert())]);
  return{g,andar:(w,f)=>c.forEach(([o,q,e],i)=>o.quaternion.setFromAxisAngle(e,Math.sin(w+i*Math.PI)*.5*f).multiply(q))}}
 const ossos=o=>o.children.filter(c=>c.isBone);
 // dedos na ordem polegar, indicador ... mínimo (achados pela posição: vale para qualquer esqueleto)
@@ -60,16 +59,15 @@ function dedos(h){h.updateWorldMatrix(true,true);const w=h.getWorldPosition(V())
 function palma(h,d){const p=o=>o.getWorldPosition(V()),x=p(d[2][0]).sub(p(h)).normalize(),y=p(d[1][0]).sub(p(d.at(-1)[0]));y.addScaledVector(x,-y.dot(x)).normalize();
  return Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,V().crossVectors(x,y)))}
 export function bracos(molde){
- const modelo=molde.userData?.modelo||'poe',O={b:[new RegExp('^L_UpperArm_'+modelo+'$','i'),new RegExp('^R_UpperArm_'+modelo+'$','i')],a:[new RegExp('^L_Forearm_'+modelo+'$','i'),new RegExp('^R_Forearm_'+modelo+'$','i')],m:[new RegExp('^L_Hand_'+modelo+'$','i'),new RegExp('^R_Hand_'+modelo+'$','i')]};
- const m=recortar(molde,n=>BRACO.test(n)&&n.toLowerCase().endsWith('_'+modelo));
- for(const k in O)O[k]=O[k].map(r=>acha(m,r));
+ const m=recortar(molde,n=>BRACO.test(n)),O={};for(const k in RE)O[k]=RE[k].map(r=>acha(m,r));
  if([...O.b,...O.a,...O.m].some(o=>!o))return null;
  frente(m,O.b[0]);m.position.set(0,-1.52,.02);
  const D=O.m.map(dedos),rest=[];for(const o of O.b)o.traverse(b=>{if(b.isBone)rest.push([b,b.quaternion.clone(),b.position.clone()])});
  const poses=new Map(),juntas=D.map(d=>d?d.flat():[]);
  return(vm,A,cam)=>{
-  if(!A.maos){A.maos=[acha(A.cena,/^Hand_L/i),acha(A.cena,/^Hand_R/i)];A.dedos=A.maos.map(dedos);A.malhasBraco=[];A.cena.traverse(o=>{if(o.isMesh&&/arm|hand|glove|skin|sleeve/i.test(o.material.name)){o.visible=false;A.malhasBraco.push(o)}})}
-  if(m.parent!==vm)vm.add(m);for(const[o,q,p]of rest){o.quaternion.copy(q);o.position.copy(p)}vm.updateWorldMatrix(true,true);
+  if(!A.maos){A.maos=[acha(A.cena,/^Hand_L/i),acha(A.cena,/^Hand_R/i)];A.dedos=A.maos.map(dedos);A.cena.traverse(o=>{if(o.isMesh&&/arm|hand|glove|skin|sleeve/i.test(o.material.name))o.userData.braco=true})}
+  A.cena.traverse(o=>{if(o.userData.braco)o.visible=false});
+  if(m.parent!==vm)vm.add(m);for(const[o,q,p]of rest){o.quaternion.copy(q);o.position.copy(p)}vm.updateWorldMatrix(true,false);
   A.maos.forEach((h,i)=>{const b=O.b[i],a=O.a[i],mao=O.m[i],alvo=h.getWorldPosition(V());
    // se o braço não alcança a arma, o ombro avança
    const S=b.getWorldPosition(V()),E=a.getWorldPosition(V()),max=(S.distanceTo(E)+E.distanceTo(mao.getWorldPosition(V())))*.97,sobra=S.distanceTo(alvo)-max;
