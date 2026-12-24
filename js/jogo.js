@@ -55,6 +55,7 @@ const sol=new THREE.DirectionalLight(0xffe2b8,1.3);sol.position.set(3,5,2);scene
 criarClarao(cam);
 const nomeDe=c=>srv?.players.find(p=>p.c===c)?.nome||NOMES[c];
 const names=['Você','Falcão','Lobo','Víbora','Corvo','Urso','Tigre','Águia'];
+let play=false; // antes de equipar(), que roda já na carga
 const equipar=i=>{qual=(i+ARMAS.length)%ARMAS.length;const a=ARMAS[qual];W.weapon(a.mag,a.cool,a.dano,a.rec);if(play)S.toca('troca',.6);[...$('armas').children].forEach((b,k)=>b.classList.toggle('on',k===qual));if(!armas.length)return;A=armas[qual];vm.clear();vm.add(A.vm);A.mixer.stopAllAction();A.acts.parado.reset().play()};
 let bots=[],avatares=[],meu=0;try{meu=Math.max(0,Math.min(2,+localStorage.getItem('char')||0))}catch{}
 let corpos=[];
@@ -80,7 +81,7 @@ ARMAS.forEach((a,i)=>{const b=document.createElement('button');b.textContent=a.n
 let aim=0,aiming=0,mira=0,lente=0;
 const campo=new THREE.Frustum(),mat4=new THREE.Matrix4(),bola=new THREE.Sphere(new THREE.Vector3(),1.2);
 const touch=matchMedia('(pointer:coarse)').matches,keys={},id=Math.random().toString(36).slice(2);
-let yaw=0,pitch=0,fire=0,end=0,t0=performance.now(),play=false,wasReload=false,joy=[0,0],jump=0,reload=0;
+let yaw=0,pitch=0,fire=0,end=0,t0=performance.now(),wasReload=false,joy=[0,0],jump=0,reload=0;
 let mortes=0,srv=null,rede=null,entrando=false,match=0,hits=[],slots=[],shotFlag=0,multi=false,tomados=[];
 let camY=0,fov=80,roll=0,bob=0,kick=0,dip=0,turn=0,speed=0,px=0,py=0,pz=0,vyS=0;
 let sens=1,cm=1;for(const[i,set]of[['os',v=>sens=v],['oc',v=>cm=v],['ob',v=>R.toneMappingExposure=v],['ot',v=>document.documentElement.style.setProperty('--k',v)]]){try{const v=localStorage.getItem(i);if(v!==null)$(i).value=v}catch{}set(+$(i).value);$(i).oninput=()=>{set(+$(i).value);try{localStorage.setItem(i,$(i).value)}catch{}}}
