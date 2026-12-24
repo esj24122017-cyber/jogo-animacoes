@@ -1,8 +1,6 @@
-export const PRE=[{hd:0,res:70,aa:0,tex:2,dist:60,fps:60,auto:0,ref:0,flash:1,fx:1,luz:0},{hd:1,res:100,aa:0,tex:4,dist:120,fps:60,auto:0,ref:1,flash:1,fx:1,luz:0},{hd:1,res:125,aa:1,tex:8,dist:200,fps:0,auto:0,ref:1,flash:1,fx:1,luz:0},
- {hd:1,res:150,aa:1,tex:16,dist:200,fps:0,auto:0,ref:1,flash:1,fx:1,luz:1}];
-export const ITENS=[['hd','Texturas HD',[0,1]],['res','Resolução',[50,70,85,100,125,150],v=>v+'%'],['aa','Antialiasing',[0,1]],['tex','Filtro de textura',[1,2,4,8,16],v=>v+'x'],['dist','Distância de visão',[60,120,200],v=>v+' m'],['fps','Limite de FPS',[30,60,0],v=>v||'Sem limite'],['auto','Resolução automática',[0,1]],['ref','Reflexos',[0,1]],['flash','Clarão do tiro',[0,1]],['fx','Efeitos de cinema',[0,1]],['luz','Iluminação Ultra',[0,1]]];
-export const MODOS=[
- {nome:'Mata-mata',desc:'5 minutos, todos contra todos.'},
- {nome:'Um tiro',desc:'Um acerto quebra o ovo.'},
- {nome:'Treino',desc:'Os bots não atiram. Sem pressa.'},
- {nome:'Quem mata mais',desc:'2 minutos de correria. Vence quem tiver mais abates.'}];
+export const ALTURA=.54; // altura visual dos personagens
+export const PRE=[
+ {hd:0,res:65,aa:0,tex:1,dist:100,fps:60,auto:1,ref:0,flash:1,ef:0,luz:0},
+ {hd:1,res:85,aa:0,tex:4,dist:140,fps:60,auto:1,ref:0,flash:1,ef:0,luz:0},
+ {hd:1,res:115,aa:1,tex:8,dist:200,fps:0,auto:0,ref:1,flash:1,ef:3,luz:0},
+ {hd:1,res:150,aa:1,tex:16,dist:200,fps:0,auto:0,ref:1,flash:1,ef:4,luz:1}];

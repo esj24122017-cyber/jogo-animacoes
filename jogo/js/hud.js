@@ -9,6 +9,7 @@ const $=id=>document.getElementById(id),txt=(id,v)=>{const e=$(id);if(e.textCont
 const tela=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
 // minimapa: desenhado uma vez a partir dos triângulos do mapa (mais claro = mais alto)
 const E=10,M=tela(1000,1000);
+export const MAPA=M;
 export function mapa(T,n){const g=M.getContext('2d'),l=[];
  for(let i=0;i<n;i+=9)l.push([Math.max(T[i+1],T[i+4],T[i+7]),i]);l.sort((a,b)=>a[0]-b[0]);
  for(const[y,i]of l){g.fillStyle=g.strokeStyle=y<.35?'#2c3b2d':y<1.2?'#47604a':y<3?'#6f8f6e':'#9dbb97';g.beginPath();
@@ -33,8 +34,7 @@ function foto(modelo){const tris=[],tex=new Map();modelo.updateMatrixWorld(true)
  return c}
 export function kill(a,b,arma,eu,morri){const f=$('hf'),d=document.createElement('div');
  const s=(t,c)=>{const e=document.createElement(c==='arma'?'em':'span');e.textContent=t;if(c&&c!=='arma')e.className=c;return e};
- d.append(s(a,eu?'az':'vm'),s(arma,'arma'),s(b,morri?'az':eu?'vm':''));f.append(d);while(f.children.length>4)f.firstChild.remove();
- setTimeout(()=>d.style.opacity=0,5000);setTimeout(()=>d.remove(),5600)}
+ d.append(s(a,eu?'az':'vm'),s(arma,'arma'),s(b,morri?'az':eu?'vm':''));f.append(d);while(f.children.length>5)f.firstChild.remove();}
 let vidaAntes=100,some=0;
 // reinicia a animação do lado que pontuou
 function pulsar(e){const l=e.closest('.lado');l.classList.remove('bum');void l.offsetWidth;l.classList.add('bum')}
@@ -47,7 +47,7 @@ export function atualizar(s){const v=Math.ceil(s.hp),b=$('hb');
  txt('hk',s.eu);txt('hrn',s.rival?.nome??'Sem rival');txt('hrk',s.rival?.k??0);$('ht').parentElement.classList.toggle('fim',s.tempo!==null&&s.tempo<=10);
  txt('ht',s.tempo===null?'--':`${s.tempo/60|0}:${String(s.tempo%60).padStart(2,'0')}`);txt('hp',`${s.pos}/${s.total}`);
  const a=nomes[s.qual],balas=$('hbl');
- if(a&&atual!==s.qual){atual=s.qual;mostrar();txt('hn',a.nome);txt('htipo',TIPOS[s.qual]);const q=$('hg'),f=fotos[s.qual];q.width=f.width;q.height=f.height;q.getContext('2d').drawImage(f,0,0);
+ if(a&&atual!==s.qual){atual=s.qual;mostrar();txt('hn',a.nome);txt('htipo',TIPOS[a.c]);const q=$('hg'),f=fotos[s.qual];q.width=f.width;q.height=f.height;q.getContext('2d').drawImage(f,0,0);
   balas.replaceChildren(...Array.from({length:a.mag},()=>document.createElement('i')))}
  if(a){const n=s.rl===null?s.ammo:Math.floor(s.rl*a.mag);[...balas.children].forEach((e,i)=>e.className=i<n?'':'v');
   const t=s.rl===null?`${s.ammo} <small>/ ${a.mag}</small>`:'<small>Recarregando</small>';if($('ha').dataset.v!==t){$('ha').dataset.v=t;$('ha').innerHTML=t}}
