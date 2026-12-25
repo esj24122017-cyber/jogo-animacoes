@@ -4,6 +4,8 @@ import {clone} from 'three/addons/utils/SkeletonUtils.js';
 const V=()=>new THREE.Vector3(),Q=()=>new THREE.Quaternion(),BAIXO=new THREE.Vector3(0,-1,0),R=.04,N=15;
 const LIGA=[0,1,1,2,1,3,1,4,3,4,0,9,0,10,9,10,3,9,4,10,3,10,4,9,0,3,0,4,3,5,5,7,4,6,6,8,9,11,11,13,10,12,12,14,2,3,2,4];
 const MIN=[7,1,.7,8,1,.7,13,9,.75,14,10,.75,2,0,.9,11,12,.7];
+// quadril, peito, cabeça, ombros, cotovelos, mãos, coxas, joelhos, pés
+const PESO=[5,6,2,3,3,1,1,.5,.5,4,4,2,2,1,1];
 const acha=(o,re)=>{let r;o.traverse(x=>{if(!r&&x.isBone&&re.test(x.name))r=x});return r};
 export function criarFisica(scene,parede){
  const corpos=[],o=V(),d=V(),a=V(),b=V(),q=Q(),qp=Q();let resto=0,pego=null;
@@ -16,7 +18,7 @@ export function criarFisica(scene,parede){
  const base=(P)=>{const x=V().set(P[30]-P[27],P[31]-P[28],P[32]-P[29]).normalize(),y=V().set(P[3]-P[0],P[4]-P[1],P[5]-P[2]).normalize();x.addScaledVector(y,-x.dot(y)).normalize();return Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,V().crossVectors(x,y)))};
  function remover(c){const i=corpos.indexOf(c);if(i<0)return;corpos.splice(i,1);scene.remove(c.g);c.g.userData.pool.push(c.g);if(pego?.c===c)pego=null}
  // empurra com força só perto da altura atingida (alt, acima dos pés); o resto do corpo cai junto
- function chutar(c,dx,dz,forca,alt=.5){const pe=Math.min(c.P[40],c.P[43]);for(let i=0;i<N;i++){const k=i*3,w=Math.exp(-(((c.P[k+1]-pe-alt)/.14)**2)),f=forca*(.003+.018*w);c.A[k]-=dx*f;c.A[k+2]-=dz*f;c.A[k+1]-=f*.15*w}c.quieto=0}
+ function chutar(c,dx,dz,forca,alt=.5){const pe=Math.min(c.P[40],c.P[43]);for(let i=0;i<N;i++){const k=i*3,w=Math.exp(-(((c.P[k+1]-pe-alt)/.14)**2)),f=forca*(.003+.018*w)*Math.sqrt(2.5/PESO[i]);c.A[k]-=dx*f;c.A[k+2]-=dz*f;c.A[k+1]-=f*.15*w}c.quieto=0}
  function morrer(fonte,dx,dz,semCabeca,forca=1.5,alt){
   const g=copia(fonte);g.visible=true;scene.add(g);g.updateMatrixWorld(true);
   const bra=[/L_UpperArm|arm_upper_L_\d/i,/R_UpperArm|arm_upper_R_\d/i].map(r=>acha(g,r)),ante=[/L_Forearm|arm_lower_L_\d/i,/R_Forearm|arm_lower_R_\d/i].map(r=>acha(g,r)),mao=[/L_Hand|^hand_L/i,/R_Hand|^hand_R/i].map(r=>acha(g,r)),
@@ -38,7 +40,7 @@ export function criarFisica(scene,parede){
    for(let e=0;e<3;e++){const v=(P[k+e]-A[k+e])*.975;A[k+e]=P[k+e];P[k+e]+=v}P[k+1]-=13*h*h}
   if(pego?.c===c){const k=pego.i*3;P[k]+=(pego.x-P[k])*.35;P[k+1]+=(pego.y-P[k+1])*.35;P[k+2]+=(pego.z-P[k+2])*.35}
   for(let it=0;it<6;it++)for(let j=0;j<liga.length;j+=4){const x=liga[j]*3,y=liga[j+1]*3,dx=P[y]-P[x],dy=P[y+1]-P[x+1],dz=P[y+2]-P[x+2],l=Math.hypot(dx,dy,dz)||1e-6;
-   if(liga[j+3]&&l>=liga[j+2])continue;const f=(l-liga[j+2])/l*.5;P[x]+=dx*f;P[x+1]+=dy*f;P[x+2]+=dz*f;P[y]-=dx*f;P[y+1]-=dy*f;P[y+2]-=dz*f}
+   if(liga[j+3]&&l>=liga[j+2])continue;const f=(l-liga[j+2])/l,u=PESO[y/3]/(PESO[x/3]+PESO[y/3]),a=f*u,b=f-a;P[x]+=dx*a;P[x+1]+=dy*a;P[x+2]+=dz*a;P[y]-=dx*b;P[y+1]-=dy*b;P[y+2]-=dz*b}
   let mov=0;
   for(let i=0;i<N;i++){const k=i*3,mx=P[k]-A[k],mz=P[k+2]-A[k+2],m=Math.hypot(mx,mz);
    if(m>.02&&(i<3||i===7||i===8||i>12)&&parede){o.set(A[k],A[k+1]+.02,A[k+2]);d.set(mx/m,0,mz/m);if(parede(o,d,m+R)<m+R){P[k]=A[k];P[k+2]=A[k+2]}}

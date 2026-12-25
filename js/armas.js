@@ -1,6 +1,11 @@
 import {criarPernas} from './pernas.js';
 import {ALTURA} from './config.js';
 import * as THREE from 'three';
+import {uniform,vec3,normalView,positionViewDirection,materialColor,dot,pow,float,normalize} from 'three/tsl';
+export const solArma=uniform(1);
+// brilho do sol no metal (apaga na sombra), contorno frio do céu e um leve preenchimento
+const borda=pow(float(1).sub(dot(normalView,positionViewDirection).clamp(0,1)),3),foco=pow(dot(normalView,normalize(vec3(.4,.8,.45))).clamp(0,1),14);
+const luzArma=vec3(1,.82,.55).mul(foco.mul(.4).add(borda.mul(.25))).mul(solArma).add(vec3(.35,.5,.8).mul(borda.mul(.2))).add(materialColor.rgb.mul(.07));
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
 export const ARMAS=[
  {nome:'Pistola',voz:['tiro_pistola',1.1,3500,180],c:0,low:'MSR',mag:15,cool:.22,dano:34,rec:1.5,som:2600},
@@ -32,7 +37,7 @@ export async function arma(gl,a){
  const d=geo.boundingBox.getSize(new THREE.Vector3()),[comp,punho,frente=0]=FORMA[a.low],k=comp/d.z;
  const grip=new THREE.Vector3().fromArray(PUNHO[a.c]),centro=new THREE.Vector3(0,.03+d.y*k*.18,-(.07+frente+comp*(.5-punho)));
  const apoio=grip.clone().add(a.c?new THREE.Vector3(-.03,.01,-Math.min(.28,comp*.42)):new THREE.Vector3(-.04,-.02,-.005));
- const m=new THREE.Mesh(geo,peca.material.clone());m.scale.setScalar(k);m.position.copy(grip).add(centro);m.frustumCulled=false;Object.assign(m.material,{name:'fuzil',metalness:0,roughness:.85});
+ const m=new THREE.Mesh(geo,peca.material.clone());m.scale.setScalar(k);m.position.copy(grip).add(centro);m.frustumCulled=false;m.material.emissiveNode=luzArma;Object.assign(m.material,{name:'fuzil',metalness:0,roughness:.85});
  const vm=new THREE.Group(),cena=new THREE.Group();cena.add(m);vm.add(cena);
  return{vm,cena,grip,apoio,centro,c:a.c,m:JEITO[ARMAS.indexOf(a)],tf:9,e:0,sobe:0}}
 // aponta o osso "o" (cujo filho é "f") na direção do ponto alvo, em coordenadas do mundo

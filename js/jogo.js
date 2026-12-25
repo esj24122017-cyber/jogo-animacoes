@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {PRE} from './config.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
-import {ARMAS,JEITO,arma,MODELOS,base,personagem,fuzilDe,maos} from './armas.js';
+import {ARMAS,JEITO,solArma,arma,MODELOS,base,personagem,fuzilDe,maos} from './armas.js';
 import {conectar,NPCS,trioNpc} from './net.js';
 import {olho,suave} from './mira.js';
 import {otimizar,visiveis as visiveis_,aparece,janela,contagem,ajuste} from './otim.js';
@@ -65,7 +65,7 @@ const simW=P.f('Motor: simulação',(...a)=>W.sim(...a)),stepW=P.f('Motor: passo
 const F=(p,l)=>new Float32Array(W.memory.buffer,p,l);
 // a memória do motor é fixa: as visões são criadas uma vez só
 const ents=F(W.ents(),64),game=F(W.game(),8),linhas=Array.from({length:8},(_,i)=>ents.subarray(i*8,i*8+8));
-let mapa3d,mundo=null,luz=null;
+let mapa3d,mundo=null,luz=null,assado=null;
 try{MeshoptDecoder.useWorkers(Math.max(1,Math.min(4,(navigator.hardwareConcurrency||4)-1)))}catch{}
 const texs=[],gl=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);const andamento=etapa;const lidos=new Map();gl.loadAsync=url=>lidos.get(url)??lidos.set(url,baixa(url).then(d=>gl.parseAsync(d,'modelos/'))).get(url);let ready=false,queued=false,mixer,acts={},box;
 const loading=(async()=>{
@@ -73,14 +73,12 @@ const loading=(async()=>{
   if(!n){n=new THREE.MeshLambertMaterial({name:m.name,map:m.map,color:m.color,side:m.side,alphaTest:m.alphaTest,transparent:m.transparent,opacity:m.opacity,vertexColors:m.vertexColors,normalMap:movel?null:m.normalMap,emissive:m.emissive,emissiveMap:m.emissiveMap,aoMap:m.aoMap});if(m.map)n.colorNode=luz.cor(corComClarao);troca.set(m,n)}o.material=n});map.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true;o.matrixAutoUpdate=false;o.matrixWorldAutoUpdate=false});
  const T=F(W.tris(),2600000),v=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()],e=new THREE.Triangle();let n=0;
  map.traverse(o=>{if(!o.isMesh)return;const p=o.geometry.attributes.position,I=o.geometry.index,N=I?I.count:p.count;for(let i=0;i<N&&n<2599990;i+=3){v.forEach((q,j)=>q.fromBufferAttribute(p,I?I.getX(i+j):i+j).applyMatrix4(o.matrixWorld));if(e.set(...v).getArea()<.0004)continue;for(const q of v){T[n++]=q.x;T[n++]=q.y;T[n++]=q.z}}});
- W.load(n);luz.assar(T,n);camera3=criarTerceira(T,n);reforco=criarBots(camera3.parede);HUD.mapa(T,n);fisica=criarFisica(scene,camera3.parede);usarChao(camera3.parede);fisica.passo=P.f('Física dos corpos',fisica.passo);mapa3d=map;criarMundo(gl,scene,camera3.parede,ARMAS,pegar).then(m=>mundo=m,e=>console.error(e));
- otimizar(map);box=true;
+ W.load(n);assado=luz.assar(T,n,aviso);camera3=criarTerceira(T,n);reforco=criarBots(camera3.parede);HUD.mapa(T,n);fisica=criarFisica(scene,camera3.parede);usarChao(camera3.parede);fisica.passo=P.f('Física dos corpos',fisica.passo);mapa3d=map;criarMundo(gl,scene,camera3.parede,ARMAS,pegar).then(m=>mundo=m,e=>console.error(e));
+ otimizar(map);box=true;await assado;
 })();
 const vm=new THREE.Group();cam.add(vm);scene.add(cam);let armas=[],qual=0,A=null,flashO=0;
 const sol=new THREE.DirectionalLight(0xfff0d8,2.4);sol.position.set(5,6,2.5);scene.add(sol);scene.environment=scene.background;scene.environmentIntensity=.25;
-let viva=!matchMedia('(pointer:coarse)').matches;try{const s=localStorage.getItem('viva');if(s)viva=s==='1'}catch{}
-document.querySelector('.painel.op')?.insertAdjacentHTML('beforeend','<label>Iluminação viva (sombras)<select id="viva"><option value="1">Ligada</option><option value="0">Desligada</option></select></label>');
-{const e=document.getElementById('viva');if(e){e.value=viva?'1':'0';e.onchange=()=>{try{localStorage.setItem('viva',e.value)}catch{}location.reload()}}}
+const viva=false;
 if(viva){R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.toneMappingExposure=1.15;sol.color.set(0xfff0d8);sol.position.set(9,11,5);sol.castShadow=true;const c=sol.shadow.camera;c.left=c.bottom=-18;c.right=c.top=18;c.far=45;sol.shadow.mapSize.setScalar(matchMedia('(pointer:coarse)').matches?1024:2048);sol.shadow.bias=-.0004;sol.shadow.normalBias=.03;scene.traverse(o=>{if(o.isHemisphereLight)o.intensity=1.5})}
 criarClarao(cam);
 luz=criarLuz(scene,sol,viva,movel,seguro);
@@ -113,11 +111,12 @@ const dirC=new THREE.Vector3(),orig=new THREE.Vector3();
 function colidir(){const E=ents;for(let i=0;i<8;i++){if((i&&!(npcs>>i&1))||E[i*8+4]<=0)continue;for(let j=0;j<8;j++){if(i===j||E[j*8+4]<=0||Math.abs(E[i*8+1]-E[j*8+1])>.7)continue;const dx=E[i*8]-E[j*8],dz=E[i*8+2]-E[j*8+2],r=Math.hypot(dx,dz);if(r>=.3||r<1e-4)continue;
    const f=(.3-r)*.5;orig.set(E[i*8],E[i*8+1]+.35,E[i*8+2]);dirC.set(dx/r,0,dz/r);if(camera3&&camera3.parede(orig,dirC,f+.15)<f+.15)continue;E[i*8]+=dirC.x*f;E[i*8+2]+=dirC.z*f}}}
 const FORCA=[1.1,2.4,3.4],hpI=new Array(8).fill(0),caido=new Array(8).fill(0),forcaM=new Array(8).fill(1.5),deitado=new Array(8).fill(null),EMP=Array.from({length:8},()=>[0,0]),preso=Array.from({length:8},()=>[0,0]);
-let puloAntes=0;const altT=new Array(8).fill(.5),dirT=Array.from({length:8},()=>[0,1]);
-function impactos(dt,pular){const E=ents;for(let i=0;i<8;i++){const b=i*8,hp=E[b+4],meu_=i===0||npcs>>i&1,dano=hpI[i]-hp;hpI[i]=hp;
+let puloAntes=0;const abalo=new Array(8).fill(0),tombo=new Array(8).fill(0);const altT=new Array(8).fill(.5),dirT=Array.from({length:8},()=>[0,1]);
+function impactos(dt,pular){const E=ents;for(let i=0;i<8;i++){const b=i*8,hp=E[b+4],meu_=i===0||npcs>>i&1,dano=hpI[i]-hp;hpI[i]=hp;abalo[i]=Math.max(0,abalo[i]-dt*2);tombo[i]=hp>0?Math.max(0,tombo[i]-dt):0;
   if(hp>0&&dano>0){let de=-1,m=1e9;for(let j=0;j<8;j++){if(j===i||E[j*8+4]<=0||(j?E[j*8+7]<=.3:!shotFlag))continue;const r=Math.hypot(E[j*8]-E[b],E[j*8+2]-E[b+2]);if(r<m){m=r;de=j}}
    const w=ARMAS[armaDe(de)].c,perna=de===0?altT[i]<.34:Math.random()<.18;if(de!==0)altT[i]=.25+Math.random()*.45;forcaM[i]=FORCA[w];
-   if(de>=0){const x=E[b]-E[de*8],z=E[b+2]-E[de*8+2],l=Math.hypot(x,z)||1;dirT[i]=[x/l,z/l];const c=i?deitado[i]:morto_;if(c)fisica.chutar(c,x/l,z/l,FORCA[w],altT[i])}
+   if(de>=0){const x=E[b]-E[de*8],z=E[b+2]-E[de*8+2],l=Math.hypot(x,z)||1;dirT[i]=[x/l,z/l];if(i&&meu_&&hp>25&&(abalo[i]+=FORCA[w])>3.3){tombo[i]=1.4;abalo[i]=0}
+    const c=i?deitado[i]:morto_;if(c)fisica.chutar(c,x/l,z/l,FORCA[w],altT[i])}
    if(meu_&&de>=0){const x=E[b]-E[de*8],z=E[b+2]-E[de*8+2],l=Math.hypot(x,z)||1;EMP[i][0]+=x/l*FORCA[w];EMP[i][1]+=z/l*FORCA[w];
     }}
   else if(dano>0){let w=qual;forcaM[i]=shotFlag?FORCA[ARMAS[w].c]:1.5}
@@ -141,13 +140,14 @@ let montar=()=>{};
 criarCartuchos(gl,scene).then(c=>capsulas=c,e=>console.error(e));
 const meusBracos=[];let moldes=null;
 const gun=(async()=>{const[as,ms]=await Promise.all([Promise.all(ARMAS.map(a=>arma(gl,a).then(andamento))),Promise.all(MODELOS.map(n=>base(gl,n).then(andamento)))]);
- if(movel)for(const r of[...as.map(a=>a.cena),...ms])r.traverse(o=>{const m=o.material;if(o.isMesh&&!m.isMeshLambertMaterial)o.material=new THREE.MeshLambertMaterial({name:m.name,map:m.map,color:m.color,side:m.side,alphaTest:m.alphaTest,transparent:m.transparent,opacity:m.opacity})});
+ if(movel)for(const r of[...as.map(a=>a.cena),...ms])r.traverse(o=>{const m=o.material;if(o.isMesh&&!m.isMeshLambertMaterial)o.material=new THREE.MeshLambertMaterial({name:m.name,map:m.map,color:m.color,side:m.side,alphaTest:m.alphaTest,transparent:m.transparent,opacity:m.opacity});if(m.emissiveNode)o.material.emissiveNode=m.emissiveNode});
  for(const r of ms)r.traverse(o=>{const m=o.material;if(o.isMesh&&m.map){m.emissive.set(0xffffff);m.emissiveMap=m.map;m.emissiveIntensity=.22}});
  armas=as;armas.forEach((a,i)=>a.olho=olho(a,ARMAS[i].low==='SNIPER1'));const medidas={},dados=armas.map((a,i)=>medidas[ARMAS[i].c]??=maos(a)),fuzis=armas.map(fuzilDe);HUD.armas(fuzis,ARMAS);const rec=ARMAS.map(a=>a.rec);
   const npc=ms,fz=fuzis;moldes=ms;
- const criar=c=>{const p=personagem(npc[c],c,fz,dados,rec);p.anima=P.f('Animação dos personagens',p.anima);p.g.traverse(o=>{if(o.isMesh)o.castShadow=true});scene.add(p.g);const s=sombra(scene),um=p.g.updateMatrixWorld;p.g.updateMatrixWorld=f=>{if(p.g.visible)um.call(p.g,f)};return{...p,c,s,far:impostores.sprite(scene),bit:0,acc:0,x:0,z:0,w:0}};
+ const criar=(c,g)=>{const p=personagem(npc[c],c,fz,dados,rec);
+  if(g!==undefined){const cor=[0xffffff,0x9fc0ff,0xff9d8f,0xa8e6a1,0xffdc80,0xd3a8ff,0x8f959c,0xe8c39e][g];p.g.traverse(o=>{if(o.isSkinnedMesh){o.material=o.material.clone();o.material.color.multiply(new THREE.Color(cor))}});p.esc=[[1,1.08,.93,1,1.12,.95,1.05,.97][g],[1,.96,1.05,.93,1.02,1.07,.98,.94][g]]}p.anima=P.f('Animação dos personagens',p.anima);p.g.traverse(o=>{if(o.isMesh)o.castShadow=true});scene.add(p.g);const s=sombra(scene),um=p.g.updateMatrixWorld;p.g.updateMatrixWorld=f=>{if(p.g.visible)um.call(p.g,f)};return{...p,c,s,far:impostores.sprite(scene),bit:0,acc:0,x:0,z:0,w:0}};
  const meus=[];montar=()=>{const c=meu%3;if(eu){if(eu.c===c)return;scene.remove(eu.g,eu.far,eu.s)}eu=meus[c]??=criar(c);scene.add(eu.g,eu.far,eu.s)};
- avatares=Array.from({length:8},(_,g)=>criar(g%3));impostores.gerar(R,avatares.slice(0,3));corpos=npc.map(corpo);for(const c of corpos){scene.add(c.g);const um=c.g.updateMatrixWorld;c.g.updateMatrixWorld=f=>{if(c.g.visible)um.call(c.g,f)}}montar();equipar(qual)})();
+ avatares=Array.from({length:8},(_,g)=>criar(g%3,g));impostores.gerar(R,avatares.slice(0,3));corpos=npc.map(corpo);for(const c of corpos){scene.add(c.g);const um=c.g.updateMatrixWorld;c.g.updateMatrixWorld=f=>{if(c.g.visible)um.call(c.g,f)}}montar();equipar(qual)})();
 equipar(0);
 let aim=0,aiming=0,mira=0,lente=0;
 cine.render=P.f('Envio do desenho',cine.render);
@@ -217,7 +217,7 @@ hold(R.domElement,null,e=>{if(touch)gira(e,R.domElement)});
 olha('tf',()=>fire=1,()=>fire=0);
 olha('ta',()=>{aiming^=1;$('ta').classList.toggle('on',!!aiming);navigator.vibrate?.(15)});olha('tj',()=>jump=1,()=>jump=0);olha('tr',()=>reload=1,()=>reload=0);olha('tw',()=>equipar(inv[(inv.indexOf(qual)+1)%3]));
 const botaoE=document.createElement('button');botaoE.className='t off';botaoE.id='te';botaoE.hidden=true;botaoE.textContent='Puxar';document.body.append(botaoE);olha('te',()=>arrasta=1,()=>arrasta=0);
-let entrou=false;const begin=s=>{const pausado=play&&!$('menu').hidden;vivoAntes.fill(false);X.reset();AR.reset();tiros=acertos=0;conta();ct_.hidden=false;W.start();NASC=linhas.map(l=>[l[0],l[1],l[2]]);hpAnt.fill(0);hpI.fill(0);caido.fill(0);deitado.fill(null);EMP.forEach(v=>v.fill(0));morreuEm.length=0;eraVivo.fill(false);fisica?.limpar();W.place(s);play=true;hits=[];tirosNpc=[];$('b').hidden=true;$('menu').hidden=true;$('x').hidden=false;$('x').innerHTML='<i></i><i></i><i></i><i></i>';if(touch)for(const i of['pad','tw','tf','tf2','tj','tr','ta','tv','te'])$(i).hidden=false;yaw=ents[3];pitch=0;end=0;[px,py,pz]=ents;$('mn').hidden=!touch;if(!entrou){entrou=true;retomar()}if(pausado){$('menu').hidden=false;$('b').hidden=false}};
+let entrou=false;const begin=s=>{const pausado=play&&!$('menu').hidden;vivoAntes.fill(false);X.reset();AR.reset();tiros=acertos=0;conta();ct_.hidden=false;W.start();NASC=linhas.map(l=>[l[0],l[1],l[2]]);hpAnt.fill(0);hpI.fill(0);abalo.fill(0);tombo.fill(0);caido.fill(0);deitado.fill(null);EMP.forEach(v=>v.fill(0));morreuEm.length=0;eraVivo.fill(false);fisica?.limpar();W.place(s);play=true;hits=[];tirosNpc=[];$('b').hidden=true;$('menu').hidden=true;$('x').hidden=false;$('x').innerHTML='<i></i><i></i><i></i><i></i>';if(touch)for(const i of['pad','tw','tf','tf2','tj','tr','ta','tv','te'])$(i).hidden=false;yaw=ents[3];pitch=0;end=0;[px,py,pz]=ents;$('mn').hidden=!touch;if(!entrou){entrou=true;retomar()}if(pausado){$('menu').hidden=false;$('b').hidden=false}};
 let loaded=false,arrived=false;
 const aquecer=()=>{const volta=[];scene.traverse(o=>{if(!o.visible||o.frustumCulled){volta.push([o,o.visible,o.frustumCulled]);o.visible=true;o.frustumCulled=false}});
  cam.position.set(0,12,25);cam.lookAt(0,0,0);
@@ -248,7 +248,7 @@ const sincroniza=dt=>{const E=ents;for(let i=1;i<8;i++){const p=jogador(slots[i]
   else{if(!p.vivo){e[4]=0;e[7]=0;mortesDe[p.g]=p.deaths;continue}const k=e[4]>0&&Math.hypot(p.x-e[0],p.z-e[2])<3?Math.min(1,dt*12):1;e[0]+=(p.x-e[0])*k;e[1]+=(p.y-e[1])*k;e[2]+=(p.z-e[2])*k;e[3]=p.yaw;e[4]=p.hp;e[7]=p.fire?.5:Math.max(0,e[7]-dt)}
   mortesDe[p.g]=p.deaths;e[5]=p.kills}
  E[5]=jogador(meu)?.kills??0};
-const tirosDosNpcs=()=>{const H=F(W.npcHits(),17);for(let q=0;q<H[0];q++)if(!caido[H[1+q*2]]&&(reforco?.viu(H[1+q*2])??true))tirosNpc.push([slots[H[1+q*2]],slots[H[2+q*2]]])};
+const tirosDosNpcs=()=>{const H=F(W.npcHits(),17);for(let q=0;q<H[0];q++)if(!caido[H[1+q*2]]&&!tombo[H[1+q*2]]&&(reforco?.viu(H[1+q*2])??true))tirosNpc.push([slots[H[1+q*2]],slots[H[2+q*2]]])};
 // aba escondida não desenha: o host continua movendo os NPCs pelo relógio em segundo plano
 const tique=dt=>{if(!document.hidden||!play||!rede?.host)return;sincroniza(dt);if(srv.phase!==2)return;
  game[0]=2;game[1]=srv.timer;stepW(dt,0,0,yaw,pitch,0,0,0);reforco?.(dt,ents,npcs,true);renascer();impactos(dt,0);colidir();tirosDosNpcs()};
@@ -276,14 +276,14 @@ function facada(){const E=ents,de=new THREE.Vector3(E[0],E[1]+.6,E[2]);for(let j
   if(d>1.1||Math.abs(E[b+1]-E[1])>.6||(-Math.sin(yaw)*x-Math.cos(yaw)*z)/d<.6||!livre(de,x,0,z,d))continue;
   hits.push([slots[j],100,1]);dirT[j]=[x/d,z/d];altT[j]=.6;forcaM[j]=2.4;return slots[j]}return null}
 const AR=criarArsenal(scene,S,explodir,facada);
-let tiroT=0,levanta=0,abertura=4,lenteAntes=-1,uh=0,lentos=0,bons=0;
+let cp_=0,cpv=0,cr=0,crv=0,qAnt=0,hpCam=100,tiroT=0,levanta=0,abertura=4,lenteAntes=-1,uh=0,lentos=0,bons=0;
 let falhas=0,banco=null;const laco=t=>{if(banco?.quadro(t))return;if(!quadro(t,!play?30:cfg.fps))return;if(!play){zm.hidden=true;trilha.passo(0,0);rotulos.esconde();podio.some()}ritmo(t);if(play&&$('menu').hidden)P.ini();const start=performance.now(),dt=Math.max(.001,Math.min(.05,(t-t0)/1000));t0=t;
  if(!play){janela.x=janela.y=1;flashO=0;clarao(cam,0,0,false);vm.visible=false;mira=aim=lente=0;$('luneta').style.visibility='hidden';for(const o of[...avatares,...corpos,...(eu?[eu]:[])]){o.g.visible=false;if(o.s)o.s.visible=false}if(box&&$('carga')){const a=t*.00006;cam.position.set(Math.cos(a)*30,11+Math.sin(a*2)*4,Math.sin(a)*30);cam.lookAt(0,2,0);visiveis(R,cam);luz.passo(dt,t,0,0,0,false);cine.giro.value.set(0,0);cine.zoom.value=cine.dano.value=0;desenha()}return}
  const E=ents,G=game;if($('hud').hidden){$('hud').hidden=$('top').hidden=$('mid').hidden=false}
  sincroniza(dt);
  if(srv&&srv.phase){G[0]=srv.phase;G[1]=srv.timer}
  const f=(keys.KeyW|0)-(keys.KeyS|0)-joy[1],s=(keys.KeyD|0)-(keys.KeyA|0)+joy[0],run=!aiming&&(keys.ShiftLeft||-joy[1]>.92),lento=(1-.45*aim)*(1-.45*ferido)*(E[4]<35?.85:1);ferido=Math.max(0,ferido-dt*.6);
- let chaoM=0;for(let i=1;i<8;i++)if(caido[i])chaoM|=1<<i;W.down?.(chaoM);
+ let chaoM=0;for(let i=1;i<8;i++)if(caido[i]||tombo[i]>0)chaoM|=1<<i;W.down?.(chaoM);
  const pular=(keys.Space|0)|jump,chao_=caido[0]>0,vel_=chao_?0:lento*(run?.74:1);
  stepW(dt,f*vel_,s*vel_,yaw,pitch,chao_?0:fire,chao_||puloAntes&&!vyS?0:pular,(keys.KeyR|0|reload)|(run?2:0));
  renascer();impactos(dt,pular);colidir();
@@ -325,6 +325,10 @@ let falhas=0,banco=null;const laco=t=>{if(banco?.quadro(t))return;if(!quadro(t,!
  camY=Math.abs(E[1]-camY)>.6?E[1]:camY+(E[1]-camY)*ease(18);cam.position.set(E[0],camY+(E[4]>0?.8:.15)+Math.sin(bob*2)*(.022+.028*corre)*amp-dip*.17*cm,E[2]);const lado=Math.sin(bob)*(.016+.016*corre)*amp;cam.position.x+=Math.cos(yaw)*lado;cam.position.z-=Math.sin(yaw)*lado;const T=t*.001,treme=trauma*trauma*cm,solto=cm*(1-.85*aim)*X.respirar(lente>.5&&!!(keys.ShiftLeft||keys.ShiftRight),dt);
  cam.rotation.set(pitch+kick+(Math.sin(T*1.6)*.0035+Math.sin(T*3.7)*.0012)*solto-corre*.02*cm+Math.sin(bob*2)*.006*corre*amp+Math.sin(T*47)*.025*treme,
   yaw+(Math.sin(T*.9)*.003+Math.sin(T*2.3)*.0015)*solto+Math.sin(bob)*.006*corre*amp+Math.sin(T*39+1)*.02*treme,roll+Math.sin(T*53)*.035*treme);
+ // molas: coice, pulo, pouso, dano e troca de arma
+ if(shot)cpv+=JEITO[qual].k*22;if(E[4]<hpCam&&E[4]>0){crv+=(Math.random()<.5?-1:1)*.7;cpv+=.35}hpCam=E[4];
+ if(qual!==qAnt){qAnt=qual;cpv-=.25;crv+=.18}if(molaV<-.4&&ar<.6)cpv-=dt*3;if(vy>2&&E[4]>0)cpv+=dt*2;
+ cpv+=(-170*cp_-17*cpv)*dt;cp_+=cpv*dt;crv+=(-120*cr-13*crv)*dt;cr+=crv*dt;cam.rotation.x+=cp_*cm*(1-.6*aim);cam.rotation.z+=cr*cm*(1-.7*aim);
  // borrão: quanto a câmera girou em 1/90 s, mais o rastro radial da corrida
  const dYaw=Math.atan2(Math.sin(yaw-yawA),Math.cos(yaw-yawA)),obt=1/40/dt,abre=cam.fov*Math.PI/180,lim2=v=>Math.max(-.07,Math.min(.07,v));yawA=yaw;
  cine.giro.value.set(lim2(dYaw*obt/(abre*cam.aspect)),lim2((pitch-pitchA)*obt/abre)).multiplyScalar(1-aim);pitchA=pitch;
@@ -354,7 +358,7 @@ let falhas=0,banco=null;const laco=t=>{if(banco?.quadro(t))return;if(!quadro(t,!
   const e=linhas[i],dead=e[4]<=0;
   {const dx=e[0]-E[0],dz=e[2]-E[2],l=Math.hypot(dx,dz)||1;
   if(dead){if(eraVivo[i]){eraVivo[i]=false;if(deitado[i])fisica.chutar(deitado[i],...dirT[i],forcaM[i],altT[i]);else fisica?.morrer(o.g,...dirT[i],false,forcaM[i],altT[i]);deitado[i]=null}continue}eraVivo[i]=true;
-  if(caido[i]){deitado[i]??=fisica?.morrer(o.g,...dirT[i],false,forcaM[i],altT[i]);if(deitado[i]){deitado[i].idade=0;continue}}else if(deitado[i]){fisica.remover(deitado[i]);deitado[i]=null;o.sobe=.6}}
+  if(caido[i]||tombo[i]>0){deitado[i]??=fisica?.morrer(o.g,...dirT[i],false,forcaM[i],altT[i]);if(deitado[i]){deitado[i].idade=0;continue}}else if(deitado[i]){fisica.remover(deitado[i]);deitado[i]=null;o.sobe=.6}}
   const movendo=Math.hypot(e[0]-o.x,e[2]-o.z)>.003;if(movendo)o.w+=dt*14;o.x=e[0];o.z=e[2];
   bola.center.set(e[0],e[1]+.5,e[2]);if(Math.hypot(e[0]-E[0],e[2]-E[2])>=cfg.dist||!campo.intersectsSphere(bola))continue;
   const cx=caixaP;cx[0]=e[0]-.7;cx[1]=e[1];cx[2]=e[2]-.7;cx[3]=e[0]+.7;cx[4]=e[1]+1.3;cx[5]=e[2]+.7;if(!aparece(cx))continue;
@@ -403,7 +407,7 @@ let falhas=0,banco=null;const laco=t=>{if(banco?.quadro(t))return;if(!quadro(t,!
  const cena=vitoria(dt,ph===3&&!pulou,cam,()=>{const l=[0,...vivos].map(i=>({i,abates:E[i*8+5]})).sort((a,b)=>b.abates-a.abates).slice(0,3).map((r,n)=>({...r,lugar:n+1,nome:name(r.i),e:[...E.subarray(r.i*8,r.i*8+8)],o:r.i===0?eu:avatares[slots[r.i]],arma:r.i===0?qual:armaDe(r.i)}));for(const w of l){w.e[4]=100;w.e[7]=0}return l.reverse()},camera3?.parede);
  if(cena){vm.visible=false;rotulos.esconde();podio.some();for(const c of corpos)c.g.visible=false}
  for(const id of['hud','top','mid','x'])$(id).style.visibility=cena?'hidden':'';
- if(cena){janela.x=janela.y=1;visiveis(R,cam)}luz.passo(dt,t,E[0],camY,E[2],E[4]>0&&!cena);seguirSol(E[0],camY,E[2]);desenha();measure(start)};
+ if(cena){janela.x=janela.y=1;visiveis(R,cam)}luz.passo(dt,t);solArma.value+=(luz.sol(E[0],E[1]+.6,E[2])-solArma.value)*Math.min(1,dt*6);seguirSol(E[0],camY,E[2]);desenha();measure(start)};
 const pontos=()=>play?[0,1,2,3,4,5,6,7].filter(i=>!i||!jogador(slots[i])?.fora).map(i=>({x:ents[i*8],z:ents[i*8+2],k:ents[i*8+5],vivo:ents[i*8+4]>0,cor:i?'#ff4a3d':'#78aefc',nome:i?jogador(slots[i])?.nome??NPCS[slots[i]]:nick||'Você'})):[];
 montarMenu({API,apiEsc,pontos,banco,jogando:()=>play,pronto:()=>loaded,
  trocarApi:v=>{try{localStorage.setItem('api',v);sessionStorage.removeItem('semgpu')}catch{}guardar();location.reload()},
