@@ -32,3 +32,17 @@
 #menu.novo{overflow-x:hidden;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;grid-template-rows:auto auto 1fr;align-content:start}
 #menu.novo main,#menu.novo .abas{overflow:visible;min-height:auto}#menu.novo main{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
 @media(max-width:640px){#menu.novo{grid-template-rows:auto auto auto}#menu.novo .abas{overflow-x:auto}}
+/* tela inteira e mini seções */
+#menu.novo{grid-template-columns:210px minmax(0,1fr);justify-content:stretch}
+#menu.novo .sub{display:flex;flex-wrap:wrap;gap:6px}#menu.novo .mini{display:flex;flex-direction:column;gap:12px}#menu.novo [hidden]{display:none!important}
+#menu.novo .sub button,#menu.novo .mini button{padding:10px 14px;background:#2c3b2d;color:#f4ead2;border:1px solid #6f8f6e;border-radius:10px;font-size:14px}
+#menu.novo .sub button.on{background:#ffb21e;color:#18211a}
+#menu.novo .toque{position:relative!important;width:min(100%,calc(68vh * 2));margin:0 auto;background:#0d140fcc;border:2px solid #ffb21e;border-radius:14px;touch-action:none;overflow:hidden;min-height:180px}
+#menu.novo .toque .p{position:absolute!important;translate:-50% -50%;display:grid;place-items:center;border:2px solid #9dbb97;border-radius:50%;background:#2c3b2d;font:600 11px system-ui;user-select:none;touch-action:none;cursor:grab}
+#menu.novo .toque .p.on{border-color:#ffb21e;background:#6b4c10}
+#menu.novo .ferr{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center}
+#menu.novo .binds{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+#menu.novo .binds button{display:flex;justify-content:space-between;gap:8px;text-align:left}#menu.novo .binds b{color:#ffb21e}
+#menu.novo #or{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;align-content:start}
+@media(max-width:640px){#menu.novo{grid-template-columns:100%}}
+@media(max-height:520px){#menu.novo{grid-template-columns:150px minmax(0,1fr)}}

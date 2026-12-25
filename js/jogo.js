@@ -35,6 +35,7 @@ import {montarMenu} from './menu.js';
 import {criarLuz} from './luz.js';
 import {criarCapa} from './capa.js';
 import {criarEfeitos} from './efeitos.js';
+import {ligarControles,cfgC} from './controles.js';
 import {criarFogo} from './fogo.js';
 import {criarCeu} from './ceu.js';
 import {criarBarris} from './barris.js';
@@ -201,11 +202,12 @@ const mudaZoom=d=>{zoom=Math.max(2,Math.min(12,zoom+d));zm.firstChild.style.heig
 const arrZ=e=>{e.preventDefault();const r=zm.getBoundingClientRect();mudaZoom(2+10*Math.max(0,Math.min(1,(r.bottom-e.clientY)/r.height))-zoom)};
 zm.onpointerdown=e=>{try{zm.setPointerCapture(e.pointerId)}catch{};arrZ(e)};zm.onpointermove=e=>{if(zm.hasPointerCapture(e.pointerId))arrZ(e)};
 addEventListener('keydown',e=>{if(e.key==='+'||e.key==='=')mudaZoom(1);if(e.key==='-')mudaZoom(-1)});
-const look=(dx,dy,s)=>{if(play&&ents[4]<=0)return;s*=sens*(lente>.5?Math.max(.08,fov/80):1-.5*aim);yaw-=dx*s;pitch=Math.max(-1.1,Math.min(1.5,pitch-dy*s));turn+=dx*s;if(dx||dy)pulou=true};
+const look=(dx,dy,s)=>{if(play&&ents[4]<=0)return;s*=sens*(lente>.5?Math.max(.08,fov/80):1-.5*aim);yaw-=dx*s;pitch=Math.max(-1.1,Math.min(1.5,pitch-dy*s*(cfgC.inv?-1:1)));turn+=dx*s;if(dx||dy)pulou=true};
 onblur=()=>{for(const k in keys)keys[k]=0;fire=aiming=jump=reload=0;$('ta').classList.remove('on')};onkeydown=e=>{if(e.code==='Escape'&&play&&$('menu').hidden&&!document.pointerLockElement)return pausar();keys[e.code]=1;const d=['Digit1','Digit2','Digit3'].indexOf(e.code);if(d>=0&&play)trocar(inv[d]);const n=['Digit4','Digit5','Digit6'].indexOf(e.code);if(n>=0&&play)mundo?.escolher(n)};onwheel=e=>{if(play&&document.pointerLockElement)lente>.5?mudaZoom(-Math.sign(e.deltaY)):trocar(inv[(inv.indexOf(qual)+Math.sign(e.deltaY)+3)%3])};onkeyup=e=>keys[e.code]=0;onmouseup=e=>{if(touch)return;if(e.button==0)fire=0;if(e.button==2)aiming=0};
 onmousedown=e=>{if(touch||!play||e.target!==R.domElement)return;if(!document.pointerLockElement)return travar();if(e.button==0)fire=1;if(e.button==2)aiming=1};
 // se o navegador negar a captura do mouse, arrastar também gira a câmera
 onmousemove=e=>{if(document.pointerLockElement||(play&&e.buttons&&e.target===R.domElement&&!touch))look(e.movementX,e.movementY,.0022)};
+ligarControles({jogando:()=>play&&$('menu').hidden,tiro:v=>fire=v?1:0,mira:v=>aiming=v?1:0,troca:d=>trocar(inv[(inv.indexOf(qual)+d+3)%3]),andar:(x,y)=>joy=[x,y],olhar:(x,y)=>look(x,y,.003),pausa:()=>{document.exitPointerLock?.();pausar()},comecar:()=>{if(!$('menu').hidden&&!$('b').hidden)$('b').click()}});
 const hold=(el,down,move,up)=>{el.onpointerdown=e=>{e.preventDefault();try{el.setPointerCapture(e.pointerId)}catch{};el.p=e.pointerId;el.x=e.clientX;el.y=e.clientY;down?.(e)};el.onpointermove=e=>{if(el.p===e.pointerId){move?.(e);el.x=e.clientX;el.y=e.clientY}};el.onpointerup=el.onpointercancel=e=>{if(el.p===e.pointerId){el.p=null;up?.()}}};
 const stick=e=>{const r=$('pad').getBoundingClientRect();let x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,l=Math.hypot(x,y);if(l>80){x*=80/l;y*=80/l;l=80}
  const m=l<6?0:Math.min(1,(l-8)/62);joy=l?[x/l*m,y/l*m]:[0,0];$('knob').style.transform=`translate(calc(-50% + ${x*.7}px),${y*.7}px)`};

@@ -38,7 +38,7 @@ export function montarMenu(c){
  const rec=el('dl',''),tab=el('table','');S.recordes.append(rec);S.placar.append(tab);
  const api=el('div','',`<h2>Renderizador (em uso: ${c.API})</h2><div class="gr c3">${[['auto','Automático'],['webgpu','WebGPU'],['webgl','WebGL']].map(([v,r])=>`<button type="button" data-api="${v}" class="${c.apiEsc===v?'on':''}" ${v==='webgpu'&&!navigator.gpu?'disabled':''}>${r}</button>`).join('')}</div><small>${navigator.gpu?'Trocar recarrega o jogo.':'Este navegador não tem WebGPU.'}</small>`);
  api.onclick=e=>{const v=e.target.dataset.api;if(v)c.trocarApi(v)};
- S.controles.append(op);criarLayout(S.controles);S.graficos.append(api,$('or'));
+ S.controles.append(op);criarLayout(S.controles,op);S.graficos.append(api,$('or'));
  S.ajuda.insertAdjacentHTML('beforeend','<ul>'+[['W A S D','Andar'],['Shift','Correr ou prender o fôlego'],['Espaço','Pular ou levantar'],['Mouse','Atirar e mirar'],['R','Recarregar'],['1 2 3','Trocar arma'],['G','Granada'],['Q','Faca'],['E','Puxar corpo'],['Tab','Placar'],['M / H / F','Som, HUD, tela cheia']].map(([t,a])=>`<li><kbd>${t}</kbd>${a}</li>`).join('')+'</ul>');
  m.replaceChildren(topo,palco,nav,rodape);m.classList.add('novo');
  const mapa=mapaVivo(palco.querySelector('canvas'),c.pontos),[mais,menos,meio]=palco.querySelector('.zoom').children;mais.onclick=()=>mapa.aproxima(1.3);menos.onclick=()=>mapa.aproxima(1/1.3);meio.onclick=()=>mapa.centro();
