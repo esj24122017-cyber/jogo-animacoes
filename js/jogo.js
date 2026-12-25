@@ -1,3 +1,5 @@
+import {criarMapa} from './mapa.js';
+let mapaJogo=null;
 import {aparencia} from './visual.js';
 import './inicio.js';
 import './pacote.js';
@@ -75,11 +77,11 @@ let barris=null,mapa3d,mundo=null,luz=null,assado=null;
 try{MeshoptDecoder.useWorkers(Math.max(1,Math.min(4,(navigator.hardwareConcurrency||4)-1)))}catch{}
 const texs=[],gl=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);const andamento=etapa;const lidos=new Map();gl.loadAsync=url=>lidos.get(url)??lidos.set(url,baixa(url).then(d=>gl.parseAsync(d,'modelos/'))).get(url);let ready=false,queued=false,mixer,acts={},box;
 const loading=(async()=>{
- const map=andamento((await gl.loadAsync(`modelos/mapa.glb`)).scene);const S=.5;map.scale.setScalar(S);map.position.set(-8.4*S,-.8*S,4.3*S);map.traverse(o=>{const m=o.material;if(!m)return;m.side=THREE.DoubleSide;m.metalness=0;if(m.map){m.map.anisotropy=cfg.tex;texs.push(m.map)}});scene.add(map);map.updateMatrixWorld(true);const troca=new Map();map.traverse(o=>{const m=o.material;if(!m||m.isMeshBasicMaterial)return;let n=troca.get(m);
+ mapaJogo=criarMapa();mapaJogo.aoQuebrar=e=>S.toca('parede',.5,e.mat==='vidro'?1.8:.7,.08);const map=andamento(mapaJogo.grupo);scene.add(map,mapaJogo.cacos);map.updateMatrixWorld(true);const troca=new Map();map.traverse(o=>{const m=o.material;if(!m||m.isMeshBasicMaterial)return;let n=troca.get(m);
   if(!n){n=new THREE.MeshBasicNodeMaterial({name:m.name,map:m.map,color:m.color,side:m.side,alphaTest:m.alphaTest,transparent:m.transparent,opacity:m.opacity,vertexColors:m.vertexColors});n.colorNode=luz.cor(corComClarao);troca.set(m,n)}o.material=n});map.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true;o.matrixAutoUpdate=false;o.matrixWorldAutoUpdate=false});
  const T=F(W.tris(),2600000),v=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()],e=new THREE.Triangle();let n=0;
  map.traverse(o=>{if(!o.isMesh)return;const p=o.geometry.attributes.position,I=o.geometry.index,N=I?I.count:p.count;for(let i=0;i<N&&n<2599990;i+=3){v.forEach((q,j)=>q.fromBufferAttribute(p,I?I.getX(i+j):i+j).applyMatrix4(o.matrixWorld));if(e.set(...v).getArea()<.0004)continue;for(const q of v){T[n++]=q.x;T[n++]=q.y;T[n++]=q.z}}});
- W.load(n);assado=luz.assar(T,n,aviso);camera3=criarTerceira(T,n);barris=criarBarris(scene,camera3.parede,p=>{explosao.boom(p,2.4);grito('KABUM!');explodir(p,0);trauma=Math.min(1,trauma+Math.max(0,1-p.distanceTo(cam.position)/14))});reforco=criarBots(camera3.parede);HUD.mapa(T,n);fisica=criarFisica(scene,camera3.parede);usarChao(camera3.parede);fisica.passo=P.f('Física dos corpos',fisica.passo);mapa3d=map;criarMundo(gl,scene,camera3.parede,ARMAS,pegar).then(m=>mundo=m,e=>console.error(e));
+ W.load(n);mapaJogo.ligar(T,()=>W.load(n));assado=luz.assar(T,n,aviso);camera3=criarTerceira(T,n);barris=criarBarris(scene,camera3.parede,p=>{mapaJogo.explosao(p,2.6,200);explosao.boom(p,2.4);grito('KABUM!');explodir(p,0);trauma=Math.min(1,trauma+Math.max(0,1-p.distanceTo(cam.position)/14))});reforco=criarBots(camera3.parede);HUD.mapa(T,n);fisica=criarFisica(scene,camera3.parede);usarChao(camera3.parede);fisica.passo=P.f('Física dos corpos',fisica.passo);mapa3d=map;criarMundo(gl,scene,camera3.parede,ARMAS,pegar).then(m=>mundo=m,e=>console.error(e));
  otimizar(map);box=true;await assado;
 })();
 const vm=new THREE.Group();cam.add(vm);scene.add(cam);let armas=[],qual=0,A=null,flashO=0;
@@ -143,7 +145,7 @@ let visual=0;try{visual=(+localStorage.getItem('visual')||0)%24}catch{}
 let moldes=null;
 const gun=(async()=>{const[as,ms]=await Promise.all([Promise.all(ARMAS.map(a=>arma(gl,a).then(andamento))),Promise.all(MODELOS.map(n=>base(gl,n).then(andamento)))]);
  if(movel)for(const r of[...as.map(a=>a.cena),...ms])r.traverse(o=>{const m=o.material;if(o.isMesh&&!m.isMeshLambertMaterial)o.material=new THREE.MeshLambertMaterial({name:m.name,map:m.map,color:m.color,side:m.side,alphaTest:m.alphaTest,transparent:m.transparent,opacity:m.opacity});if(m?.emissiveNode)o.material.emissiveNode=m.emissiveNode});
- for(const r of ms)r.traverse(o=>{const m=o.material;if(o.isMesh&&m.map){m.emissive.set(0xffffff);m.emissiveMap=m.map;m.emissiveIntensity=.22}});
+ for(const r of ms)r.traverse(o=>{const m=o.material;if(o.isMesh&&m.map){m.emissive.set(0xffffff);m.emissiveMap=m.map;m.emissiveIntensity=.04}});
  armas=as;armas.forEach((a,i)=>a.olho=olho(a,ARMAS[i].low==='SNIPER1'));const dados=armas.map(maos),fuzis=armas.map(fuzilDe);HUD.armas(fuzis,ARMAS);const rec=ARMAS.map(a=>a.rec);
   const npc=ms,fz=fuzis;moldes=ms;
  const criar=(c,g,v)=>{const p=personagem(npc[c],c,fz,dados,rec,v??g*3+c);
@@ -174,7 +176,7 @@ function retomar(){try{const s=JSON.parse(sessionStorage.getItem('pos'));session
 addEventListener('pagehide',guardar);addEventListener('visibilitychange',()=>document.hidden&&guardar());setInterval(guardar,1000);
 cfg.filtro=0;aplicar();
 // iluminação cinematográfica: sol de fim de tarde, sombras frias e névoa de profundidade
-sol.color.set(0xffdfb0);sol.intensity=1.9;
+sol.color.set(0xffdfb0);sol.intensity=1.55;
 scene.traverse(o=>{if(o.isHemisphereLight){o.color.set(0xa9ccff);o.groundColor.set(0x8c6f55);o.intensity=viva?.8:.9}});
 scene.fog=new THREE.Fog(0xb4c9e2,22,140);
 // sombras de longo alcance: a área iluminada acompanha o jogador
@@ -221,7 +223,7 @@ hold(R.domElement,null,e=>{if(touch)gira(e,R.domElement)});
 olha('tf',()=>fire=1,()=>fire=0);
 olha('ta',()=>{aiming^=1;$('ta').classList.toggle('on',!!aiming);navigator.vibrate?.(15)});olha('tj',()=>jump=1,()=>jump=0);olha('tr',()=>reload=1,()=>reload=0);olha('tw',()=>equipar(inv[(inv.indexOf(qual)+1)%3]));
 const botaoE=document.createElement('button');botaoE.className='t off';botaoE.id='te';botaoE.hidden=true;botaoE.textContent='Puxar';document.body.append(botaoE);olha('te',()=>arrasta=1,()=>arrasta=0);
-let entrou=false;const begin=s=>{const pausado=play&&!$('menu').hidden;vivoAntes.fill(false);X.reset();AR.reset();tiros=acertos=0;W.start();NASC=linhas.map(l=>[l[0],l[1],l[2]]);hpAnt.fill(0);hpI.fill(0);abalo.fill(0);tombo.fill(0);caido.fill(0);deitado.fill(null);EMP.forEach(v=>v.fill(0));morreuEm.length=0;eraVivo.fill(false);fisica?.limpar();fogo.limpar();W.place(s);play=true;hits=[];tirosNpc=[];$('b').hidden=true;$('menu').hidden=true;$('x').hidden=false;$('x').innerHTML='<i></i><i></i><i></i><i></i>';if(touch)for(const i of['pad','tw','tf','tf2','tj','tr','ta','tv','te'])$(i).hidden=false;yaw=ents[3];pitch=0;end=0;[px,py,pz]=ents;$('mn').hidden=!touch;if(!entrou){entrou=true;retomar()}if(pausado){$('menu').hidden=false;$('b').hidden=false}};
+let entrou=false;const begin=s=>{const pausado=play&&!$('menu').hidden;vivoAntes.fill(false);X.reset();AR.reset();tiros=acertos=0;W.start();NASC=linhas.map(l=>[l[0],l[1],l[2]]);hpAnt.fill(0);hpI.fill(0);abalo.fill(0);tombo.fill(0);caido.fill(0);deitado.fill(null);EMP.forEach(v=>v.fill(0));morreuEm.length=0;eraVivo.fill(false);fisica?.limpar();mapaJogo?.restaurar();fogo.limpar();W.place(s);play=true;hits=[];tirosNpc=[];$('b').hidden=true;$('menu').hidden=true;$('x').hidden=false;$('x').innerHTML='<i></i><i></i><i></i><i></i>';if(touch)for(const i of['pad','tw','tf','tf2','tj','tr','ta','tv','te'])$(i).hidden=false;yaw=ents[3];pitch=0;end=0;[px,py,pz]=ents;$('mn').hidden=!touch;if(!entrou){entrou=true;retomar()}if(pausado){$('menu').hidden=false;$('b').hidden=false}};
 let loaded=false,arrived=false;
 const aquecer=()=>{const volta=[];scene.traverse(o=>{if(!o.visible||o.frustumCulled){volta.push([o,o.visible,o.frustumCulled]);o.visible=true;o.frustumCulled=false}});
  cam.position.set(0,12,25);cam.lookAt(0,0,0);
@@ -285,7 +287,7 @@ function facada(){const E=ents,de=new THREE.Vector3(E[0],E[1]+.6,E[2]);for(let j
   if(d>1.1||Math.abs(E[b+1]-E[1])>.6||(-Math.sin(yaw)*x-Math.cos(yaw)*z)/d<.6||!livre(de,x,0,z,d))continue;
   hits.push([slots[j],100,1]);dirT[j]=[x/d,z/d];altT[j]=.6;forcaM[j]=2.4;return slots[j]}return null}
 const explosao=criarExplosao(scene),fogo=criarFogo(scene),capa=criarCapa(scene),ceuVivo=criarCeu(scene),soco=new Array(8).fill(0);
-const AR=criarArsenal(scene,S,explodir,facada,explosao);
+const AR=criarArsenal(scene,S,(p,...a)=>{mapaJogo?.explosao(p,2.4,240);return explodir(p,...a)},facada,explosao);
 let cp_=0,cpv=0,cr=0,crv=0,qAnt=0,hpCam=100,tiroT=0,levanta=0,abertura=4,lenteAntes=-1,uh=0,lentos=0,bons=0;
 let falhas=0,banco=null;const laco=t=>{if(banco?.quadro(t))return;if(!quadro(t,!play?30:cfg.fps))return;if(!play){zm.hidden=true;trilha.passo(0,0);rotulos.esconde();podio.some()}ritmo(t);if(play&&$('menu').hidden)P.ini();const start=performance.now(),dt=Math.max(.001,Math.min(.05,(t-t0)/1000));t0=t;
  if(!play){janela.x=janela.y=1;flashO=0;clarao(cam,0,0,false);vm.visible=false;mira=aim=lente=0;$('luneta').style.visibility='hidden';for(const o of[...avatares,...(eu?[eu]:[])]){o.g.visible=false;if(o.s)o.s.visible=false}if(box&&$('carga')){const a=t*.00006;cam.position.set(Math.cos(a)*30,11+Math.sin(a*2)*4,Math.sin(a)*30);cam.lookAt(0,2,0);visiveis(R,cam);luz.passo(dt,t,0,0,0,false);cine.giro.value.set(0,0);cine.zoom.value=cine.dano.value=0;desenha()}return}
@@ -388,7 +390,7 @@ let falhas=0,banco=null;const laco=t=>{if(banco?.quadro(t))return;if(!quadro(t,!
   eu.g.visible=atras&&recuo>.35&&!chao;eu.s.visible=false;
   if(atras&&!morto)porSombra(eu.s,meu%3,E);
   eu.g.position.set(E[0],E[1]+(morto?.1:0),E[2]);eu.g.rotation.set(morto?1.55:0,yaw,0,'YXZ');eu.andar(morto?null:[E[0],E[1],E[2],yaw]);if(eu.g.visible&&eu.andar.n!==eu.pisou){eu.pisou=eu.andar.n;S.toca(S.sorteia('passo',3),.35+.4*corre,.95+Math.random()*.1+.08*corre)}eu.anima(dt,qual,movendo,shot||tiroT>.3?1:0,rl>0?1:0);if(eu.g.visible)capa.passo(dt,eu.g);else capa.esconde()}
- fogo.passo(dt);barris?.passo(dt);ceuVivo(t);
+ fogo.passo(dt);mapaJogo?.passo(dt);barris?.passo(dt);ceuVivo(t);
  {const vivos_=[];for(let i=0;i<8;i++){const l=i?linhas[i]:E;if(l[4]>0)vivos_.push(l)}
   fisica?.arrastar((keys.KeyE|arrasta)&&E[4]>0,E[0],E[1],E[2],yaw);fisica?.passo(dt,vivos_,aparece);mundo?.passo(dt,E);if(A)A.vm.rotation.x=Math.max(0,-.55-pitch)*.35;quedas()}
  // morte em 1ª pessoa: a visão cai junto com a cabeça
@@ -398,9 +400,9 @@ let falhas=0,banco=null;const laco=t=>{if(banco?.quadro(t))return;if(!quadro(t,!
  AR.quadro({dt,E,yaw,pitch,ph,qual,npcs:npcs&~chaoM,equipar,parede:camera3?.parede,linha:id=>linhas[slots.indexOf(id)]});if(hit&&altT[hit]>.68)AR.cabeca();
  capsulas?.passo(dt,w=>S.toca(w===1?'cartucho':S.sorteia('capsula',2),.35,w===2?.8:.92+Math.random()*.16),aparece);if(shot&&!atras&&lente<.5)capsulas?.solta(cam,E[1]+.008,ARMAS[qual].c);
  if(A){
- if(shot){tiros++;A.tf=0;S.tiro(ARMAS[qual].voz);
+ if(shot){tiros++;if(camera3&&!ARMAS[qual].raio){const cp=Math.cos(pitch);mapaJogo?.tiro(new THREE.Vector3(E[0],E[1]+.8,E[2]),new THREE.Vector3(-Math.sin(yaw)*cp,Math.sin(pitch),-Math.cos(yaw)*cp),ARMAS[qual].dano,camera3.parede)}A.tf=0;S.tiro(ARMAS[qual].voz);
   {const cp=Math.cos(pitch);barris?.tiro(new THREE.Vector3(E[0],E[1]+.8,E[2]),new THREE.Vector3(-Math.sin(yaw)*cp,Math.sin(pitch),-Math.cos(yaw)*cp))}
-  if(ARMAS[qual].raio&&camera3){const cp=Math.cos(pitch),de=new THREE.Vector3(E[0],E[1]+.75,E[2]),r=new THREE.Vector3(-Math.sin(yaw)*cp,Math.sin(pitch),-Math.cos(yaw)*cp);let d=Math.min(30,camera3.parede(de,r,30));if(hit)d=Math.min(d,Math.hypot(E[hit*8]-E[0],E[hit*8+2]-E[2]));const p=de.addScaledVector(r,Math.max(.3,d-.1));explodir(p,0);AR.boom(p)}if(!hit){S.toca('parede',.2,.9+Math.random()*.2,.08);if(Math.random()<.2)S.toca('zunido',.15,1.2,.1)}
+  if(ARMAS[qual].raio&&camera3){const cp=Math.cos(pitch),de=new THREE.Vector3(E[0],E[1]+.75,E[2]),r=new THREE.Vector3(-Math.sin(yaw)*cp,Math.sin(pitch),-Math.cos(yaw)*cp);let d=Math.min(30,camera3.parede(de,r,30));if(hit)d=Math.min(d,Math.hypot(E[hit*8]-E[0],E[hit*8+2]-E[2]));const p=de.addScaledVector(r,Math.max(.3,d-.1));mapaJogo?.explosao(p,2.4,240);explodir(p,0);AR.boom(p)}if(!hit){S.toca('parede',.2,.9+Math.random()*.2,.08);if(Math.random()<.2)S.toca('zunido',.15,1.2,.1)}
   // o que cai no chão depois do tiro
   if(ARMAS[qual].low==='SNIPER1')S.toca('ferrolho',.6,1,.35)}if(rl>0&&!wasReload){S.toca('pente',.5,1,ARMAS[qual].rec*.3);const n=['rec_pistola','rec_saiga','rec_sniper'][ARMAS[qual].c];S.toca(n,.8,Math.max(.75,Math.min(1.25,S.duracao(n)/ARMAS[qual].rec)))}wasReload=rl>0;
  animarVm(A,dt,rl>0?1-rl/ARMAS[qual].rec:null);}

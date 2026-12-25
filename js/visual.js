@@ -7,7 +7,7 @@ export const separar=v=>({base:v%3,estilo:Math.floor(v/3)%ESTILOS.length});
 // roupas vivas: casaco, camisa, calça, cabelo, detalhe (a pele continua a do modelo)
 const ROUPAS=[[0xff2d3f,0xfff1c9,0x1f4fd8,0x3a2014,0xffd21f],[0x00b894,0xffe066,0x2d3561,0x151515,0xff6b35],[0x7b2ff7,0x00e5ff,0x1b1b3a,0xf5f5f5,0xff2e93],[0xff7a00,0x14213d,0x8a1c2b,0x0d0a09,0x39ff88],[0xf4f7ff,0x2f80ff,0xdfe6f5,0x5a3a22,0xff3b30],[0xffc300,0x9b1d64,0x4a148c,0x2b1a10,0x00c2a8],[0xff2e93,0x222831,0x00a8cc,0xb6ff00,0xffffff],[0x2ecc40,0xff5e5b,0x6b3fa0,0x40241a,0xffed66]];
 const PAPEL={'Material.014':0,'Material.016':1,'Material.015':2,'Material.017':3,'Material.018':4,'Material.009':0,'Material.011':1,'Material.010':2,'Material.008':3,'Material.012':4,'Material.002':0,'Material.001':1,'Material.003':2,'Material.004':3,'Point.001':3,'Material.006':4};
-export function tingir(obj,v){const r=ROUPAS[separar(v).estilo];obj.traverse(o=>{if(!o.isSkinnedMesh)return;o.userData.mat??=o.material;const m=o.material=o.userData.mat.clone(),i=PAPEL[m.name];if(i!==undefined)m.color.set(r[i]);m.flatShading=true})}
+export function tingir(obj,v){const r=ROUPAS[separar(v).estilo];obj.traverse(o=>{if(!o.isSkinnedMesh)return;o.userData.mat??=o.material;const m=o.material=o.userData.mat.clone(),i=PAPEL[m.name];if(i!==undefined)m.color.set(r[i]).offsetHSL(0,-.25,-.05);m.flatShading=true})}
 const peca=(g,geo,cor,y=0,extra)=>{const m=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({color:cor,...extra}));m.position.y=y;m.castShadow=true;g.add(m);return m};
 const FAZ={
  capacete:(g,r)=>{peca(g,new THREE.SphereGeometry(r*1.12,16,8,0,6.29,0,1.45),0x4d5e32,r*.15);peca(g,new THREE.TorusGeometry(r*1.12,r*.09,6,20),0x2c361d,r*.3).rotation.x=1.571},
