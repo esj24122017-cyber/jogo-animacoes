@@ -2,10 +2,6 @@ import {criarPernas} from './pernas.js';
 import {vestir} from './visual.js';
 import {ALTURA} from './config.js';
 import * as THREE from 'three';
-import {vec3,normalView,positionViewDirection,materialColor,dot,pow,float,normalize} from 'three/tsl';
-// brilho do sol no metal, contorno frio do céu e um leve preenchimento
-const borda=pow(float(1).sub(dot(normalView,positionViewDirection).clamp(0,1)),3),foco=pow(dot(normalView,normalize(vec3(.4,.8,.45))).clamp(0,1),14);
-const luzArma=vec3(1,.82,.55).mul(foco.mul(.15).add(borda.mul(.08))).add(vec3(.35,.5,.8).mul(borda.mul(.05))).add(materialColor.rgb.mul(.08));
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
 export const ARMAS=[
  {nome:'Pistola',voz:['tiro_pistola',1.1,3500,180],c:0,low:'MSR',mag:15,cool:.22,dano:34,rec:1.5,som:2600},
@@ -36,7 +32,8 @@ export async function arma(gl,a){
  const geo=peca.geometry.clone().applyMatrix4(peca.matrixWorld).applyMatrix4(new THREE.Matrix4().makeRotationZ(-Math.PI/2)).applyMatrix4(new THREE.Matrix4().makeRotationY(Math.PI));geo.center();geo.computeBoundingBox();
  const d=geo.boundingBox.getSize(new THREE.Vector3()),[comp,punho,frente=0]=FORMA[a.low],k=comp/d.z;
  const grip=new THREE.Vector3().fromArray(PUNHO[a.c]),centro=new THREE.Vector3(0,.03+d.y*k*.18,-(.02+frente*.35+comp*(.5-punho)));
- const m=new THREE.Mesh(geo,peca.material.clone());m.scale.setScalar(k);m.position.copy(grip).add(centro);m.frustumCulled=false;m.material.emissiveNode=luzArma;Object.assign(m.material,{name:'fuzil',metalness:0,roughness:.85});
+ // arma chapada: só a textura, sem luz, brilho ou contorno
+ const o=peca.material,m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({name:'fuzil',map:o.map,color:o.color.clone().multiplyScalar(1.5),side:o.side}));m.scale.setScalar(k);m.position.copy(grip).add(centro);m.frustumCulled=false;
  // raio na malha: as mãos vão onde a arma realmente está
  m.updateMatrixWorld(true);const raio=new THREE.Raycaster(),P=m.position.clone();
  const toca=(z,dy)=>{raio.set(new THREE.Vector3(P.x,P.y-1,z),new THREE.Vector3(0,dy,0));const h=raio.intersectObject(m)[0];return h?h.point.y:null};
