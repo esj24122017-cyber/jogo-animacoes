@@ -1,5 +1,5 @@
 // editor de controles: arraste para mover, barra para o tamanho; salvo no aparelho
-const IDS={pad:'Andar',tf:'Atirar',tf2:'Atirar 2',ta:'Mira',tj:'Pular',tr:'Recarga',tw:'Troca',tv:'3ª',te:'Arrastar',tg:'Granada',tk:'Faca',mn:'Pausa'};
+const IDS={pad:'Andar',tf:'Atirar',tf2:'Atirar 2',ta:'Mira',tj:'Pular',tr:'Recarga',tw:'Troca',te:'Arrastar',tg:'Granada',tk:'Faca',mn:'Pausa'};
 let salvo={};try{salvo=JSON.parse(localStorage.getItem('layout'))||{}}catch{}
 const estilo=document.head.appendChild(document.createElement('style'));
 const aplicar=()=>{estilo.textContent=Object.entries(salvo).map(([id,c])=>`#${id}{left:${c.x}%!important;top:${c.y}%!important;right:auto!important;bottom:auto!important;margin:0!important;transform:none!important;translate:-50% -50%!important;scale:${c.s}!important}`).join('')};

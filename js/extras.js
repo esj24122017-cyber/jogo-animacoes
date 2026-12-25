@@ -74,6 +74,7 @@ export function criarExtras(S){
   m.vf+=((-dx*s-dz*c)/dt-m.vf)*k;m.vl+=((dx*c-dz*s)/dt-m.vl)*k;
   if(e[4]<m.hp)m.f=1;const atira=e[7]>.45;if(atira&&!m.at)m.r=1;if(m.vy<-2&&Math.abs(vy)<.5)m.q=1;
   Object.assign(m,{x:e[0],y:e[1],z:e[2],hp:e[4],at:atira,vy});m.f*=Math.exp(-dt*7);m.r*=Math.exp(-dt*14);m.q*=Math.exp(-dt*9);
-  const g=a.g;g.rotation.x+=-m.vf*.045+m.r*.07-(-dir[0]*s-dir[1]*c)*.28*m.f;g.rotation.z+=-m.vl*.07-(dir[0]*c-dir[1]*s)*.28*m.f;
-  g.position.y+=Math.sin(t*.0025+i*2)*.004;const[l,h]=a.esc||[1,1];g.scale.set(ALTURA*l,ALTURA*h*(1-.13*m.q),ALTURA*l)}
+  // a inclinação da corrida e o balanço já vêm das pernas; aqui só a reação ao tiro
+  const g=a.g;g.rotation.x+=m.r*.035-(-dir[0]*s-dir[1]*c)*.14*m.f;g.rotation.z+=-(dir[0]*c-dir[1]*s)*.14*m.f;
+  const[l,h]=a.esc||[1,1];g.scale.set(ALTURA*l,ALTURA*h*(1-.06*m.q),ALTURA*l)}
  return{cfg,reset,abate,quadro,respirar,anima,get voando(){return voo>.15}}}

@@ -1,17 +1,13 @@
 import {grito} from './explosao.js';
-// granada com arco previsto, faca, modos pessoais e desafios do dia
+// granada com arco previsto, faca e desafios do dia
 import * as THREE from 'three';
 import {icone} from './menu.js';
-import {mudarModo} from './net.js';
 export function criarArsenal(scene,S,explodir,facada,explosao){
  const $=i=>document.getElementById(i),dia=Math.floor(Date.now()/864e5);
  const LISTA=[['abates','Elimine 10 oponentes',10],['cabeca','Acerte 8 tiros na cabeça',8],['granada','2 eliminações com granada',2],['faca','2 eliminações com faca',2],['longe','Elimine a mais de 15 m',1],['serie','Faça 5 eliminações seguidas',5]];
  const DIA=[0,2,4].map(k=>LISTA[(dia+k)%6]);
  let feito={};try{const s=JSON.parse(localStorage.getItem('desafios'));if(s?.dia===dia)feito=s.feito}catch{}
- let modo=0;try{modo=+localStorage.getItem('modo')||0}catch{}
- const painel=document.querySelector('.painel.op');
- painel.insertAdjacentHTML('beforeend','<label>Modo pessoal<select id="modo"><option value="0">Livre</option><option value="1">Corrida de armas</option><option value="2">Só pistola</option><option value="3">Só sniper</option></select></label><small id="desaf" style="white-space:pre-line"></small><small>G (segurar e soltar): granada · Q: faca</small>');
- $('modo').value=modo;$('modo').onchange=e=>{modo=+e.target.value;mudarModo(modo);try{localStorage.setItem('modo',modo)}catch{}};
+ document.querySelector('.painel.op').insertAdjacentHTML('beforeend','<small id="desaf" style="white-space:pre-line"></small><small>G (segurar e soltar): granada · Q: faca</small>');
  const info=document.createElement('div');info.id='ainfo';info.style.cssText='position:fixed;left:50%;bottom:32px;transform:translateX(-50%);color:#fff;font:600 14px system-ui,sans-serif;text-shadow:0 1px 3px #000;pointer-events:none;white-space:nowrap';document.body.append(info);
  const nota=(m,cor='#8cf')=>{const e=document.createElement('div');e.textContent=m;e.style.cssText=`position:fixed;left:50%;top:30%;translate:-50%;color:${cor};font:700 20px system-ui,sans-serif;text-shadow:0 1px 4px #000;pointer-events:none`;document.body.append(e);e.animate([{opacity:1},{opacity:1,offset:.7},{opacity:0}],1800).onfinish=()=>e.remove()};
  const lista=()=>$('desaf').textContent='Desafios de hoje\n'+DIA.map(([k,t,n])=>`${(feito[k]||0)>=n?'✔':'•'} ${t} (${Math.min(n,feito[k]||0)}/${n})`).join('\n');lista();
@@ -34,7 +30,6 @@ export function criarArsenal(scene,S,explodir,facada,explosao){
  function quadro(c){ctx=c;const{dt,E,parede}=c,hp=E[4],jogando=c.ph===2&&hp>0;
   for(const b of botoes)b.hidden=!$('menu').hidden;
   if(hp>0&&!vivo)qtd=Math.max(qtd,2);if(hp<=0)serie=0;vivo=hp>0;
-  if(modo){const q=modo===1?abates%3:modo===2?0:2;if(c.qual!==q)c.equipar(q)}
   arco.visible=mira===1&&jogando&&qtd>0;
   if(arco.visible){arremesso(c);const a=arco.geometry.attributes.position;for(let i=0;i<30;i++){voar(p,v,.05,parede);a.setXYZ(i,p.x,p.y,p.z)}a.needsUpdate=true}
   if(mira===2){if(jogando&&qtd>0){qtd--;arremesso(c);solta(p,v.clone(),0,1.8);S.toca('troca',.5,.7)}mira=0}
@@ -46,12 +41,11 @@ export function criarArsenal(scene,S,explodir,facada,explosao){
     solta(p,new THREE.Vector3((E[alvo]-E[k]+err())/t,(E[alvo+1]-E[k+1]-.6)/t+4.5*t,(E[alvo+2]-E[k+2]+err())/t),i,1.6);S.em('troca',E[k],E[k+2],E,c.yaw,2,.6);esperaNpc=10;break}}
   for(let i=vivas.length-1;i>=0;i--){const g=vivas[i];voar(g.m.position,g.v,dt,parede);if((g.t-=dt)>0)continue;
    const onde=g.m.position;scene.remove(g.m);livres.push(g.m);vivas.splice(i,1);const ids=explodir(onde,g.dono);if(!g.dono)ultG=[ids,performance.now()];
-   explosao.boom(onde,1.5);grito('KABUM!')}
-  explosao.passo(dt);
-  const chave=[$('menu').hidden,qtd,modo].join();if(chave!==antes){antes=chave;info.innerHTML=$('menu').hidden?`${icone('granada',18).repeat(qtd)||'Sem granadas'} ${botoes.length?'':'<b>G</b> &nbsp; '+icone('faca',18)+' <b>Q</b>'} ${modo?'&nbsp; '+$('modo').options[modo].text:''}`:''}}
- const boom=onde=>explosao.boom(onde,1.2);
+   explosao.boom(onde,1.2);grito('KABUM!')}
+  const chave=[$('menu').hidden,qtd].join();if(chave!==antes){antes=chave;info.innerHTML=$('menu').hidden?`${icone('granada',18).repeat(qtd)||'Sem granadas'} ${botoes.length?'':'<b>G</b> &nbsp; '+icone('faca',18)+' <b>Q</b>'}`:''}}
+ const boom=(onde,e=1.2)=>explosao.boom(onde,e);
  function abate(id){const t=performance.now();abates++;serie++;if(abates%2===0)qtd=Math.min(3,qtd+1);
   soma('abates');if((feito.serie||0)<serie)soma('serie',serie);
   if(t-ultG[1]<1500&&ultG[0].includes(id))soma('granada');if(t-ultF[1]<1500&&ultF[0]===id)soma('faca');
   const r=ctx?.linha(id);if(r&&Math.hypot(r[0]-ctx.E[0],r[2]-ctx.E[2])>15)soma('longe')}
- return{quadro,abate,boom,reset,cabeca:()=>soma('cabeca')}}
+ return{quadro,abate,boom,reset:()=>{reset();for(const g of vivas)scene.remove(g.m),livres.push(g.m);vivas.length=0;esperaNpc=8},cabeca:()=>soma('cabeca')}}

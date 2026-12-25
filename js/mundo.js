@@ -1,4 +1,4 @@
-// BB-8 passeando pelo mapa e armas low poly espalhadas (chegar perto equipa)
+// armas low poly espalhadas (chegar perto equipa)
 import * as THREE from 'three';
 export async function criarMundo(gl,scene,parede,ARMAS,pegar){
  const arm=(await gl.loadAsync('modelos/armas_mapa.glb')).scene;
@@ -24,7 +24,8 @@ export async function criarMundo(gl,scene,parede,ARMAS,pegar){
   b.m.rotation.x+=dt*6;b.m.rotation.y+=dt*4;b.m.scale.setScalar(Math.min(1,b.vida));if((b.vida-=dt)<=0)b.m.visible=false}}
  return{escolher,
   largar(px,py,pz,lista){estourar(px,py,pz);lista.forEach((w,k)=>por(w,px+Math.cos(k*2.1)*.25,py,pz+Math.sin(k*2.1)*.25,30))},
-  passo(dt,E){brilhar(dt);
-  for(let k=chao.length-1;k>=0;k--){const i=chao[k];i.g.rotation.y+=dt;if((i.vida-=dt)<=0){scene.remove(i.g);livres[i.w].push(i.g);chao.splice(k,1)}}
-  perto=E[4]>0&&document.getElementById('menu').hidden?chao.filter(i=>Math.hypot(E[0]-i.g.position.x,E[2]-i.g.position.z)<.7).slice(-3):[];
+  // fora do modo Clássico as armas do chão somem, para não furar a regra do modo
+  passo(dt,E,livre_=true){brilhar(dt);
+  for(let k=chao.length-1;k>=0;k--){const i=chao[k];i.g.rotation.y+=dt;i.g.visible=livre_;if((i.vida-=dt)<=0){scene.remove(i.g);livres[i.w].push(i.g);chao.splice(k,1)}}
+  perto=livre_&&E[4]>0&&document.getElementById('menu').hidden?chao.filter(i=>Math.hypot(E[0]-i.g.position.x,E[2]-i.g.position.z)<.7).slice(-3):[];
   const chave=perto.map(i=>i.w).join();if(chave!==antes){antes=chave;painel.replaceChildren(...perto.map((i,n)=>{const b=document.createElement('button');b.textContent=`${n+4}: pegar ${ARMAS[i.w].nome}`;b.style.cssText='padding:10px 14px;font:600 14px system-ui;background:#18211acc;color:#fff;border:1px solid #9dbb97';b.onpointerdown=e=>{e.preventDefault();e.stopPropagation();escolher(n)};return b}))}}}}

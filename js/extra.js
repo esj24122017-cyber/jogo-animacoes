@@ -8,20 +8,10 @@ export const impostores={
   avatares.forEach((a,c)=>{const pai=a.g.parent;cena.add(a.g);a.g.visible=true;a.anima(.01,1,false,0,0);fotos[c]=[];
    for(let i=0;i<N;i++){const t=i/N*Math.PI*2,rt=new THREE.RenderTarget(128,192);cam.position.set(Math.sin(t)*3,0,Math.cos(t)*3);cam.lookAt(0,0,0);R.setRenderTarget(rt);R.render(cena,cam);virar(rt.texture);
     fotos[c][i]=new THREE.SpriteMaterial({map:rt.texture,alphaTest:.5,transparent:false})}
-   sombras[c]=[];const ry=a.g.rotation.y;
-   for(let i=0;i<N;i++){a.g.rotation.y=i/N*Math.PI*2;const rt=new THREE.RenderTarget(128,128);R.setRenderTarget(rt);R.render(cena,olhoSol);virar(rt.texture);
-    sombras[c][i]=new THREE.MeshBasicMaterial({map:rt.texture,color:0,transparent:true,opacity:.45,alphaTest:.05,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2})}
-   a.g.rotation.y=ry;pai.add(a.g);a.g.visible=false});
+pai.add(a.g);a.g.visible=false});
   R.setRenderTarget(null);R.setClearColor(cor,alfa)},
  sprite(cena){const s=new THREE.Sprite();s.center.set(.5,.05/1.08);s.scale.set(.76,1.08,1);s.visible=false;cena.add(s);return s},
  mostrar(s,c,e,olho){if(!fotos[c])return;const t=Math.atan2(olho.x-e[0],olho.z-e[2])-e[3];s.material=fotos[c][((Math.round(t/(Math.PI*2)*N)%N)+N)%N];s.position.set(e[0],e[1],e[2]);s.visible=true}};
-// sombra: silhueta vista do sol, calculada uma vez e deitada no chão (mesmo SOL_DIR do bake)
-const SOL=new THREE.Vector3(.54,.73,.42).normalize(),H=.62,sombras=[];
-const olhoSol=new THREE.OrthographicCamera(-H,H,H,-H,.1,10);olhoSol.position.copy(SOL).multiplyScalar(3);olhoSol.position.y+=.45;olhoSol.lookAt(0,.45,0);olhoSol.updateMatrixWorld();
-const chao=new THREE.PlaneGeometry(1,1);{const p=chao.attributes.position,uv=chao.attributes.uv,r=new THREE.Vector3().setFromMatrixColumn(olhoSol.matrixWorld,0),u=new THREE.Vector3().setFromMatrixColumn(olhoSol.matrixWorld,1),v=new THREE.Vector3();
- for(let i=0;i<4;i++){v.set(0,.45,0).addScaledVector(r,(uv.getX(i)*2-1)*H).addScaledVector(u,(uv.getY(i)*2-1)*H);v.addScaledVector(SOL,-v.y/SOL.y);p.setXYZ(i,v.x,.02,v.z)}chao.computeBoundingSphere()}
-export const sombra=cena=>{const m=new THREE.Mesh(chao);m.visible=false;cena.add(m);return m};
-export function porSombra(m,c,e){if(!sombras[c])return;m.material=sombras[c][((Math.round(e[3]/(Math.PI*2)*N)%N)+N)%N];m.position.set(e[0],e[1],e[2]);m.visible=true}
 // movimento da arma e dos braços na 1ª pessoa: troca, coice e recarga, tudo por cálculo (sem piscar)
 const passo=(a,b,x)=>THREE.MathUtils.smoothstep(x,a,b);
 export function animarVm(A,dt,rl){

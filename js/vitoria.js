@@ -20,6 +20,6 @@ export function vitoria(dt,fim,cam,montarLista,parede){
  let k=1;
  if(t>=total){k=1-suave((t-total)/VOLTA)}else if(i===0)k=suave(local/IDA);
  cam.position.lerpVectors(olho,pos,k);cam.quaternion.slerpQuaternions(q0,q1,k);cam.updateMatrixWorld();
- for(const w of lista){const o=w.o;if(!o)continue;o.g.visible=true;if(o.s)o.s.visible=false;o.g.position.set(w.e[0],w.e[1],w.e[2]);o.g.rotation.set(0,w.e[3],0,'YXZ');o.andar(w.e);o.anima(dt*.3,w.arma,true,0,0)}
+ for(const w of lista){const o=w.o;if(!o)continue;o.g.visible=true;o.g.position.set(w.e[0],w.e[1],w.e[2]);o.g.rotation.set(0,w.e[3],0,'YXZ');o.andar(w.e);o.anima(dt*.3,w.arma,true,0,0)}
  legenda.style.display=t<total?'block':'none';legenda.textContent=`${v.lugar}º lugar · ${v.nome} · ${v.abates} abates`;
  return true}

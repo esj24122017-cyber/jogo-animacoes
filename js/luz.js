@@ -1,4 +1,4 @@
-// iluminação por vértice + sombras reais do sol (sem AO)
+// iluminação por vértice; sombras reais do sol só no Ultra
 import * as THREE from 'three';
 import {shadow,varying,normalWorld,vec3,vec4,mix,dot,max} from 'three/tsl';
 export const SOL=new THREE.Vector3(.54,.73,.42).normalize();
@@ -10,4 +10,4 @@ export function criarLuz(scene,sol,comSombra){
    direta??=varying(vec3(.48,.42,.32).mul(max(dot(normalWorld,vec3(SOL.x,SOL.y,SOL.z)),0)));
    sombra??=comSombra?shadow(sol).x:1;
    return vec4(base.rgb.mul(ceu.add(direta.mul(sombra))),base.a)},
-  async assar(){},sol:()=>1,passo(){}}}
+}}

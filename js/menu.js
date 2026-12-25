@@ -27,13 +27,13 @@ export function montarMenu(c){
  const ABAS=[['placar','Placar'],['sala','Sala'],['desafios','Desafios'],['recordes','Recordes'],['controles','Controles'],['graficos','Gráficos'],['ajuda','Como jogar']];
  const topo=el('header','','<img src="icone.svg" alt=""><h1>Arena dos Ovos</h1><p></p>'),nav=el('nav','abas'),corpo=el('main',''),palco=el('div','palco','<canvas aria-label="Mapa: arraste para navegar"></canvas><div class="zoom"><button type="button">+</button><button type="button">−</button><button type="button">◎</button></div>'),rodape=el('div','rodape');nav.setAttribute('role','tablist');corpo.hidden=true;palco.append(corpo);
  const S=Object.fromEntries(ABAS.map(([k,r])=>{const s=el('section','',`<h2>${r}</h2>`);s.hidden=true;corpo.append(s);const b=el('button','',r);b.type='button';b.dataset.a=k;b.setAttribute('role','tab');nav.append(b);return[k,s]}));
- const modo=$('modo')?.parentElement,desaf=$('desaf'),versao=m.querySelector(':scope>small')?.textContent||'';
+ const desaf=$('desaf'),versao=m.querySelector(':scope>small')?.textContent||'';
  const nome=el('label','campo');nome.append($('nick'));
  const linha=el('div','linha'),sair=el('button','sec',icone('sair',18)+'Sair da partida');sair.type='button';sair.hidden=true;
  sair.onclick=()=>{addEventListener('pagehide',()=>sessionStorage.removeItem('pos'));location.reload()};
  linha.append($('upd'),$('recarregar'),sair);
  rodape.append(nome,$('estado'),$('b'));
- S.sala.append(...(modo?[modo]:[]),linha,el('small','',versao));
+ S.sala.append(linha,el('small','',versao));
  if(desaf)S.desafios.append(desaf);
  const rec=el('dl',''),tab=el('table','');S.recordes.append(rec);S.placar.append(tab);
  const api=el('div','',`<h2>Renderizador (em uso: ${c.API})</h2><div class="gr c3">${[['auto','Automático'],['webgpu','WebGPU'],['webgl','WebGL']].map(([v,r])=>`<button type="button" data-api="${v}" class="${c.apiEsc===v?'on':''}" ${v==='webgpu'&&!navigator.gpu?'disabled':''}>${r}</button>`).join('')}</div><small>${navigator.gpu?'Trocar recarrega o jogo.':'Este navegador não tem WebGPU.'}</small>`);
@@ -52,4 +52,4 @@ export function montarMenu(c){
  nav.onclick=e=>{const b=e.target.closest('button');if(b)abrir(b.dataset.a===aberta?null:b.dataset.a)};
  setInterval(()=>{if(m.hidden||document.hidden)return;if(!aberta)mapa.pintar();else if(aberta==='placar')placar()},200);
  // título de pausa quando a partida já começou
- new MutationObserver(()=>{const pausa=$('b').textContent==='Continuar';sair.hidden=!pausa;topo.querySelector('p').textContent=pausa?'Partida pausada':'Até 8 jogadores; NPCs completam até 5';if(pausa)abrir(null)}).observe($('b'),{childList:true})}
+ new MutationObserver(()=>{const pausa=$('b').textContent==='Continuar';sair.hidden=!pausa;topo.querySelector('p').textContent=pausa?'Partida pausada':'Fila de 10 s · vote no modo · até 8 jogadores';if(pausa)abrir(null)}).observe($('b'),{childList:true})}

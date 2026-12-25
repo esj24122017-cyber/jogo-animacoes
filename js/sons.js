@@ -20,4 +20,7 @@ export function criarSons(){
   if(!ruido){ruido=ac.createBuffer(1,ac.sampleRate*.4,ac.sampleRate);const d=ruido.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/(d.length*.2))}
   const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=ruido;f.type='lowpass';f.frequency.value=hz;g.gain.value=.35;s.connect(f).connect(g).connect(saida);s.start(t);
   const o=ac.createOscillator(),h=ac.createGain();o.frequency.setValueAtTime(grave,t);o.frequency.exponentialRampToValueAtTime(30,t+.18);h.gain.setValueAtTime(.45,t);h.gain.exponentialRampToValueAtTime(.001,t+.2);o.connect(h).connect(saida);o.start(t);o.stop(t+.22)}
- return{volume,tiro,eco(){},ligar,toca,em,continuo,sorteia,duracao:n=>B[n]?.duration||0}}
+ // estouro grave: toca o disparo pesado bem lento e um baque sintetizado
+ function estouro(x,z,E,yaw){if(!ac)return;const d=Math.hypot(x-E[0],z-E[2]),v=1/(1+d*.12),t=ac.currentTime;em('tiro_saiga',x,z,E,yaw,3,.4);
+  const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(95,t);o.frequency.exponentialRampToValueAtTime(28,t+.5);g.gain.setValueAtTime(.8*v,t);g.gain.exponentialRampToValueAtTime(.001,t+.6);o.connect(g).connect(saida);o.start(t);o.stop(t+.62)}
+ return{volume,tiro,estouro,ligar,toca,em,continuo,sorteia,duracao:n=>B[n]?.duration||0}}
