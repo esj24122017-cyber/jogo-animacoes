@@ -6,7 +6,7 @@ import {uniform,vec3,normalView,positionViewDirection,materialColor,dot,pow,floa
 export const solArma=uniform(1);
 // brilho do sol no metal (apaga na sombra), contorno frio do céu e um leve preenchimento
 const borda=pow(float(1).sub(dot(normalView,positionViewDirection).clamp(0,1)),3),foco=pow(dot(normalView,normalize(vec3(.4,.8,.45))).clamp(0,1),14);
-const luzArma=vec3(1,.82,.55).mul(foco.mul(.4).add(borda.mul(.25))).mul(solArma).add(vec3(.35,.5,.8).mul(borda.mul(.2))).add(materialColor.rgb.mul(.07));
+const luzArma=vec3(1,.82,.55).mul(foco.mul(.4).add(borda.mul(.25))).mul(solArma).add(vec3(.35,.5,.8).mul(borda.mul(.2))).add(materialColor.rgb.mul(.2));
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
 export const ARMAS=[
  {nome:'Pistola',voz:['tiro_pistola',1.1,3500,180],c:0,low:'MSR',mag:15,cool:.22,dano:34,rec:1.5,som:2600},

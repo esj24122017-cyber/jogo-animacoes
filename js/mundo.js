@@ -1,7 +1,7 @@
 // BB-8 passeando pelo mapa e armas low poly espalhadas (chegar perto equipa)
 import * as THREE from 'three';
 export async function criarMundo(gl,scene,parede,ARMAS,pegar){
- const [bb,arm]=await Promise.all(['bb8','armas_mapa'].map(n=>gl.loadAsync(`modelos/${n}.glb`).then(g=>g.scene)));
+ const arm=(await gl.loadAsync('modelos/armas_mapa.glb')).scene;
  const baixo=new THREE.Vector3(0,-1,0),o=new THREE.Vector3(),d=new THREE.Vector3();
  const piso=(x,z)=>{o.set(x,.6,z);return Math.abs(parede(o,baixo,2)-.6)<.22};
  const livre=(x,z,a,l)=>{o.set(x,.25,z);d.set(Math.sin(a),0,Math.cos(a));return parede(o,d,l)>=l&&piso(x+d.x*l,z+d.z*l)};
@@ -9,7 +9,6 @@ export async function criarMundo(gl,scene,parede,ARMAS,pegar){
  // centraliza o modelo, apoia no chão e ajusta o tamanho
  function ajustar(obj,tam){obj.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(obj,true),s=b.getSize(new THREE.Vector3()),c=b.getCenter(new THREE.Vector3()),k=tam/Math.max(s.x,s.y,s.z);
   const g=new THREE.Group(),h=new THREE.Group();g.add(obj);g.position.set(-c.x*k,-b.min.y*k,-c.z*k);g.scale.setScalar(k);h.add(g);return h}
- const robo=ajustar(bb,.55);scene.add(robo);let [x,z]=sortear(),ang=Math.random()*6.28,vira=ang,t=0;
  arm.updateMatrixWorld(true);
  const molde=ARMAS.map(a=>{let n;arm.traverse(o=>{if(!n&&o.isMesh&&o.name.startsWith(a.low))n=o});const c=n.clone();n.matrixWorld.decompose(c.position,c.quaternion,c.scale);return ajustar(c,a.c?.6:.25)});
  const chao=[],livres=molde.map(()=>[]);let perto=null,antes='';
@@ -25,10 +24,7 @@ export async function criarMundo(gl,scene,parede,ARMAS,pegar){
   b.m.rotation.x+=dt*6;b.m.rotation.y+=dt*4;b.m.scale.setScalar(Math.min(1,b.vida));if((b.vida-=dt)<=0)b.m.visible=false}}
  return{escolher,
   largar(px,py,pz,lista){estourar(px,py,pz);lista.forEach((w,k)=>por(w,px+Math.cos(k*2.1)*.25,py,pz+Math.sin(k*2.1)*.25,30))},
-  passo(dt,E){t+=dt;brilhar(dt);
-  if(!livre(x,z,ang,.7)){vira=ang+1.5+Math.random()*3;ang=vira}else{if(Math.random()<dt*.3)vira=ang+(Math.random()-.5)*2;ang+=(vira-ang)*Math.min(1,dt*2);
-   if(livre(x,z,ang,.4)){x+=Math.sin(ang)*dt*1.1;z+=Math.cos(ang)*dt*1.1}}
-  robo.position.set(x,Math.abs(Math.sin(t*8))*.02,z);robo.rotation.y=ang;
+  passo(dt,E){brilhar(dt);
   for(let k=chao.length-1;k>=0;k--){const i=chao[k];i.g.rotation.y+=dt;if((i.vida-=dt)<=0){scene.remove(i.g);livres[i.w].push(i.g);chao.splice(k,1)}}
   perto=E[4]>0&&document.getElementById('menu').hidden?chao.filter(i=>Math.hypot(E[0]-i.g.position.x,E[2]-i.g.position.z)<.7).slice(-3):[];
   const chave=perto.map(i=>i.w).join();if(chave!==antes){antes=chave;painel.replaceChildren(...perto.map((i,n)=>{const b=document.createElement('button');b.textContent=`${n+4}: pegar ${ARMAS[i.w].nome}`;b.style.cssText='padding:10px 14px;font:600 14px system-ui;background:#18211acc;color:#fff;border:1px solid #9dbb97';b.onpointerdown=e=>{e.preventDefault();e.stopPropagation();escolher(n)};return b}))}}}}

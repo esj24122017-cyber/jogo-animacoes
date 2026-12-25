@@ -24,7 +24,7 @@ export function montarMenu(c){
  const el=(tag,cls,html='')=>{const e=document.createElement(tag);e.className=cls;e.innerHTML=html;return e};
  // botões de toque com desenho no lugar do texto
  for(const b of document.querySelectorAll('button.t')){const n={'3ª':'olho',Puxar:'puxar','Gran.':'granada',Faca:'faca'}[b.textContent];if(n){b.setAttribute('aria-label',b.textContent);b.innerHTML=icone(n,30)}}
- const ABAS=[['placar','Placar'],['sala','Sala'],['desafios','Desafios'],['recordes','Recordes'],['controles','Controles'],['graficos','Gráficos'],['banco','Benchmark'],['ajuda','Como jogar']];
+ const ABAS=[['placar','Placar'],['sala','Sala'],['desafios','Desafios'],['recordes','Recordes'],['controles','Controles'],['graficos','Gráficos'],['ajuda','Como jogar']];
  const topo=el('header','','<img src="icone.svg" alt=""><h1>Arena dos Ovos</h1><p></p>'),nav=el('nav','abas'),corpo=el('main',''),palco=el('div','palco','<canvas aria-label="Mapa: arraste para navegar"></canvas><div class="zoom"><button type="button">+</button><button type="button">−</button><button type="button">◎</button></div>'),rodape=el('div','rodape');nav.setAttribute('role','tablist');corpo.hidden=true;palco.append(corpo);
  const S=Object.fromEntries(ABAS.map(([k,r])=>{const s=el('section','',`<h2>${r}</h2>`);s.hidden=true;corpo.append(s);const b=el('button','',r);b.type='button';b.dataset.a=k;b.setAttribute('role','tab');nav.append(b);return[k,s]}));
  const modo=$('modo')?.parentElement,desaf=$('desaf'),versao=m.querySelector(':scope>small')?.textContent||'';
@@ -39,21 +39,11 @@ export function montarMenu(c){
  const api=el('div','',`<h2>Renderizador (em uso: ${c.API})</h2><div class="gr c3">${[['auto','Automático'],['webgpu','WebGPU'],['webgl','WebGL']].map(([v,r])=>`<button type="button" data-api="${v}" class="${c.apiEsc===v?'on':''}" ${v==='webgpu'&&!navigator.gpu?'disabled':''}>${r}</button>`).join('')}</div><small>${navigator.gpu?'Trocar recarrega o jogo.':'Este navegador não tem WebGPU.'}</small>`);
  api.onclick=e=>{const v=e.target.dataset.api;if(v)c.trocarApi(v)};
  S.controles.append(op);criarLayout(S.controles);S.graficos.append(api,$('or'));
- const bt=el('div','linha','<button type="button">Rodar benchmark completo</button><button type="button" hidden>Copiar log</button><button type="button" hidden>Baixar .txt</button><button type="button" hidden>Usar perfil recomendado</button>'),info=el('p','','Testa 8 perfis gráficos, o carregamento e cada arquivo. Leva cerca de 1 minuto; deixe a tela ligada.'),area=el('textarea','');area.readOnly=true;area.hidden=true;S.banco.append(info,bt,area);
- const[rodar,copiar,salvar,usar]=bt.children;let bom=0;
- rodar.onclick=async()=>{if(!c.pronto())return info.textContent='Espere o jogo terminar de carregar.';if(c.jogando())return info.textContent='Saia da partida (aba Sala) antes de testar.';
-  rodar.disabled=true;const faixa=el('div','','<span></span><button type="button">Cancelar</button>');faixa.id='teste';faixa.lastChild.onclick=()=>c.banco.cancelar();document.body.append(faixa);
-  try{const r=await c.banco.rodar(t=>{faixa.firstChild.textContent=info.textContent=t});area.value=r.texto;bom=r.bom;area.hidden=false;for(const b of[copiar,salvar,usar])b.hidden=false;info.textContent='Pronto. Copie ou baixe o log.'}
-  catch(e){console.error(e);info.textContent='Falhou: '+e.message}finally{faixa.remove();rodar.disabled=false}};
- copiar.onclick=async()=>{try{await navigator.clipboard.writeText(area.value)}catch{area.select();document.execCommand('copy')}copiar.textContent='Copiado!'};
- salvar.onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([area.value],{type:'text/plain'}));a.download='benchmark-arena.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
- usar.onclick=()=>{c.perfil(bom);usar.textContent='Aplicado'};
- S.ajuda.insertAdjacentHTML('beforeend','<ul>'+[['W A S D','Andar'],['Shift','Correr ou prender o fôlego'],['Espaço','Pular ou levantar'],['Mouse','Atirar e mirar'],['R','Recarregar'],['1 2 3','Trocar arma'],['G','Granada'],['Q','Faca'],['E','Puxar corpo'],['V','3ª pessoa'],['Tab','Placar'],['M / H / F','Som, HUD, tela cheia']].map(([t,a])=>`<li><kbd>${t}</kbd>${a}</li>`).join('')+'</ul>');
+ S.ajuda.insertAdjacentHTML('beforeend','<ul>'+[['W A S D','Andar'],['Shift','Correr ou prender o fôlego'],['Espaço','Pular ou levantar'],['Mouse','Atirar e mirar'],['R','Recarregar'],['1 2 3','Trocar arma'],['G','Granada'],['Q','Faca'],['E','Puxar corpo'],['Tab','Placar'],['M / H / F','Som, HUD, tela cheia']].map(([t,a])=>`<li><kbd>${t}</kbd>${a}</li>`).join('')+'</ul>');
  m.replaceChildren(topo,palco,nav,rodape);m.classList.add('novo');
  const mapa=mapaVivo(palco.querySelector('canvas'),c.pontos),[mais,menos,meio]=palco.querySelector('.zoom').children;mais.onclick=()=>mapa.aproxima(1.3);menos.onclick=()=>mapa.aproxima(1/1.3);meio.onclick=()=>mapa.centro();
  // só ficam a sala (com atualização) e as configurações
  for(const k of['desafios','recordes','placar','ajuda'])nav.querySelector(`[data-a="${k}"]`)?.remove();
- [...m.querySelectorAll('button')].find(b=>b.textContent==='Rodar benchmark completo')?.parentElement.remove();
  let aberta=null;
  const placar=()=>{const l=c.pontos().sort((a,b)=>b.k-a.k);tab.replaceChildren(...(l.length?l:[{nome:'Entre na partida para ver o placar',k:''}]).map(p=>{const tr=document.createElement('tr');for(const v of[p.nome,p.k]){const td=document.createElement('td');td.textContent=v;tr.append(td)}return tr}))};
  const abrir=k=>{aberta=k;corpo.hidden=!k;for(const[n,s]of Object.entries(S))s.hidden=n!==k;for(const b of nav.children){const on=b.dataset.a===k;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)}

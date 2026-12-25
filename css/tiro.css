@@ -74,3 +74,5 @@ body.vendo #menu{visibility:hidden}
 #x[data-w="1"] i,#x[data-w="2"] i,#x[data-w="7"] i,#x[data-w="8"] i{display:none}
 #x[data-w="1"]::before,#x[data-w="7"]::before,#x[data-w="8"]::before{border-color:#fff7;border-style:dashed}
 #x[data-w="3"] i:nth-child(1),#x[data-w="5"] i:nth-child(1){display:none}
+#x.mirando i,#x.mirando::before{display:none!important}
+#x.mirando::after{width:4px;height:4px;left:-2px;top:-2px;background:#ff2a1f}

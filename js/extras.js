@@ -10,7 +10,7 @@ export function criarExtras(S){
 #ed{left:50%;top:50%;width:180px;height:180px;margin:-90px;border-radius:50%;border-top:8px solid #ff3b2f;opacity:0}#ev{inset:0;box-shadow:inset 0 0 120px 30px #b00;opacity:0}
 #er{left:50%;top:50%;width:40px;height:40px;margin:-20px;border-radius:50%;mask:radial-gradient(transparent 15px,#000 16px)}
 .el{left:0;right:0;height:0;background:#000;transition:height .3s}#et{display:none;left:50%;top:50%;transform:translate(-50%,-50%);background:#000c;padding:16px;white-space:pre;font-family:monospace!important}</style>`);
- const raiz=document.createElement('div');raiz.id='ex';raiz.innerHTML='<div class="el" style="top:0"></div><div class="el" style="bottom:0"></div><div id="ev"></div><div id="ed"></div><div id="er"></div><div id="eh">✕</div><div id="ebu"></div><div id="ei"></div><div id="eb"></div><div id="et"></div>';document.body.append(raiz);
+ const raiz=document.createElement('div');raiz.id='ex';raiz.innerHTML='<div class="el" style="top:0"></div><div class="el" style="bottom:0"></div><div id="ev"></div><div id="ed"></div><div id="er"></div><div id="eh">✕</div><div id="ebu"></div><div id="eb"></div><div id="et"></div>';document.body.append(raiz);
  const $=i=>document.getElementById(i),txt=(i,v)=>{const e=$(i);if(e.textContent!==v)e.textContent=v};
  const pisca=(i,ms,de=1)=>$(i).animate([{opacity:de},{opacity:0}],ms);
  const faixas=[...raiz.querySelectorAll('.el')],est=(e,k,v)=>{const m=e._m??={};if(m[k]!==v)e.style[k]=m[k]=v};
@@ -27,7 +27,7 @@ export function criarExtras(S){
  let placar=0,semHud=0;
  addEventListener('keydown',e=>{if(e.code==='Tab'){e.preventDefault();placar=1}if(e.repeat||e.target.tagName==='INPUT')return;
   if(e.code==='KeyM'){mudo^=1;aplicar();aviso(mudo?'Som desligado':'Som ligado')}
-  if(e.code==='KeyH'){semHud^=1;for(const i of['hud','top','ex','tiros'])$(i).style.opacity=semHud?0:1}
+  if(e.code==='KeyH'){semHud^=1;for(const i of['hud','top','ex'])$(i).style.opacity=semHud?0:1}
   if(e.code==='KeyF')document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.()});
  addEventListener('keyup',e=>{if(e.code==='Tab')placar=0});
  $('hud').addEventListener('pointerdown',e=>{if(e.target.closest('.placar'))placar^=1});$('hud').querySelector('.placar').style.pointerEvents='auto';
@@ -60,7 +60,7 @@ export function criarExtras(S){
   // bússola, distância da mira e informações
   const g=((-yaw*180/Math.PI)%360+360)%360,p=['N','NE','L','SE','S','SO','O','NO'],i=Math.round(g/45)%8;
   d.set(-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));o.set(E[0],E[1]+.8,E[2]);
-  if((seg=(seg||0)+dt)>.12){seg=0;const dist=parede?parede(o,d,60):60;txt('ei',morto?'':dist<60?dist.toFixed(1)+' m':'');
+  if((seg=(seg||0)+dt)>.12){seg=0;
    txt('ebu',(morto&&E[6]>0?`Volta em ${Math.ceil(E[6])}`:c.ammo===0?'Recarregando':c.ammo<=c.pente*.25?'Pouca munição':''));$('ebu').style.whiteSpace='pre';
    const t=$('et');t.style.display=placar||ph===3?'block':'none';if(t.style.display==='block'){const s=(performance.now()-inicio)/1000|0;
     t.textContent=c.placar().sort((a,b)=>b[1]-a[1]).map((r,n)=>`${n+1}º ${r[0].padEnd(14)} ${r[1]}`).join('\n')+`\n\nAbates ${abates} · Mortes ${mortes} · K/D ${(abates/Math.max(1,mortes)).toFixed(2)}\nPrecisão ${c.tiros?Math.round(c.acertos/c.tiros*100):0}% · Na cabeça ${cabecas}\nPatente: ${['Recruta','Soldado','Sargento','Capitão','General'][Math.min(4,rec.abates/25|0)]}\nRecordes: ${rec.serie} seguidos · ${rec.longe.toFixed(0)} m\nTempo ${s/60|0}:${String(s%60).padStart(2,'0')}`}}
