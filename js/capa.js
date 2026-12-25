@@ -5,7 +5,7 @@ const V=()=>new THREE.Vector3();
 export function criarCapa(cena){
  const geo=new THREE.BufferGeometry(),P=new Float32Array(N*3),A=new Float32Array(N*3),pos=new THREE.BufferAttribute(P,3),cor=new Float32Array(N*3),ind=[],ouro=new THREE.Color(0xd9a21b),pano=new THREE.Color(0xa80f22);
  for(let y=0;y<L;y++)for(let x=0;x<C;x++){const i=y*C+x;(x===0||x===C-1||y===L-1?ouro:pano).toArray(cor,i*3);if(x<C-1&&y<L-1)ind.push(i,i+C,i+1,i+1,i+C,i+C+1)}
- geo.setAttribute('position',pos);geo.setAttribute('color',new THREE.BufferAttribute(cor,3));geo.setIndex(ind);
+ geo.setAttribute('position',pos);geo.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(N*3),3));geo.setAttribute('color',new THREE.BufferAttribute(cor,3));geo.setIndex(ind);
  const m=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,emissive:0x240307}));
  const gola=new THREE.Mesh(new THREE.TorusGeometry(1,.2,6,16),new THREE.MeshLambertMaterial({color:0xd9a21b}));gola.rotation.x=Math.PI/2;
  const g=new THREE.Group();g.add(m,gola);m.frustumCulled=false;g.visible=false;cena.add(g);

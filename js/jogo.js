@@ -346,9 +346,9 @@ let falhas=0;const laco=t=>{if(!quadro(t,!play?30:cfg.fps))return;if(!play){zm.h
  const p=Math.floor((bob*2+1.571)/6.283);if(p!==passada){passada=p;molaV-=Math.random()*.22*corre*cm;kick+=(Math.random()-.5)*.012*corre*cm;if(!(terceira&&eu?.g.visible)&&speed>.75&&ar<.5)S.toca(S.sorteia('passo',3),.35+.4*corre,.95+Math.random()*.1+.08*corre)}
  const vg=turn/dt;turn=0;roll+=(-Math.max(-1,Math.min(1,vg/6))*.014*cm*incl*(1-aim)-roll)*ease(8);
  fov+=((X.cfg.fov-JEITO[qual].fov*aim)*(1-lente)+114.6*Math.atan(.839/zoom)*lente+(speed*.35+corre*7)*cm*(1-aim)-fov)*ease(12);if(Math.abs(cam.fov-fov)>.01){cam.fov=fov;cam.updateProjectionMatrix()}
- camY=Math.abs(E[1]-camY)>.6?E[1]:camY+(E[1]-camY)*ease(18);cam.position.set(E[0],camY+(E[4]>0?.8:.15)+Math.sin(bob*2)*(.022+.028*corre)*amp-dip*.17*cm,E[2]);const lado=Math.sin(bob)*(.016+.016*corre)*amp;cam.position.x+=Math.cos(yaw)*lado;cam.position.z-=Math.sin(yaw)*lado;const T=t*.001,treme=trauma*trauma*cm,solto=cm*(1-.85*aim)*X.respirar(lente>.5&&!!(keys.ShiftLeft||keys.ShiftRight),dt);
- cam.rotation.set(pitch+kick+(Math.sin(T*1.6)*.0035+Math.sin(T*3.7)*.0012)*solto-corre*.02*cm+Math.sin(bob*2)*.006*corre*amp+Math.sin(T*47)*.025*treme,
-  yaw+(Math.sin(T*.9)*.003+Math.sin(T*2.3)*.0015)*solto+Math.sin(bob)*.006*corre*amp+Math.sin(T*39+1)*.02*treme,roll+Math.sin(T*53)*.035*treme);
+ camY=Math.abs(E[1]-camY)>.6?E[1]:camY+(E[1]-camY)*ease(18);cam.position.set(E[0],camY+(E[4]>0?.8:.15)+Math.sin(bob*2)*(.022+.028*corre)*amp-dip*.17*cm,E[2]);const lado=Math.sin(bob)*(.016+.016*corre)*amp;cam.position.x+=Math.cos(yaw)*lado;cam.position.z-=Math.sin(yaw)*lado;const T=t*.001,treme=trauma*trauma*cm,balanco=cm*(1-.85*aim)*X.respirar(lente>.5&&!!(keys.ShiftLeft||keys.ShiftRight),dt);
+ cam.rotation.set(pitch+kick+(Math.sin(T*1.6)*.0035+Math.sin(T*3.7)*.0012)*balanco-corre*.02*cm+Math.sin(bob*2)*.006*corre*amp+Math.sin(T*47)*.025*treme,
+  yaw+(Math.sin(T*.9)*.003+Math.sin(T*2.3)*.0015)*balanco+Math.sin(bob)*.006*corre*amp+Math.sin(T*39+1)*.02*treme,roll+Math.sin(T*53)*.035*treme);
  // molas: coice, pulo, pouso, dano e troca de arma
  if(shot)cpv+=JEITO[qual].k*22;if(E[4]<hpCam&&E[4]>0){crv+=(Math.random()<.5?-1:1)*.7;cpv+=.35}hpCam=E[4];
  if(qual!==qAnt){qAnt=qual;cpv-=.25;crv+=.18}if(molaV<-.4&&ar<.6)cpv-=dt*3;if(vy>2&&E[4]>0)cpv+=dt*2;
