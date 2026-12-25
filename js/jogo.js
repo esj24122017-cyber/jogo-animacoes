@@ -77,6 +77,7 @@ let barris=null,mapa3d,mundo=null,luz=null,assado=null;
 try{MeshoptDecoder.useWorkers(Math.max(1,Math.min(4,(navigator.hardwareConcurrency||4)-1)))}catch{}
 const texs=[],gl=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);const andamento=etapa;const lidos=new Map();gl.loadAsync=url=>lidos.get(url)??lidos.set(url,baixa(url).then(d=>gl.parseAsync(d,'modelos/'))).get(url);let ready=false,queued=false,mixer,acts={},box;
 const loading=(async()=>{
+ await new Promise(r=>setTimeout(r)); // a luz é criada depois deste trecho
  mapaJogo=criarMapa();mapaJogo.aoQuebrar=e=>S.toca('parede',.5,e.mat==='vidro'?1.8:.7,.08);const map=andamento(mapaJogo.grupo);scene.add(map,mapaJogo.cacos);map.updateMatrixWorld(true);const troca=new Map();map.traverse(o=>{const m=o.material;if(!m||m.isMeshBasicMaterial)return;let n=troca.get(m);
   if(!n){n=new THREE.MeshBasicNodeMaterial({name:m.name,map:m.map,color:m.color,side:m.side,alphaTest:m.alphaTest,transparent:m.transparent,opacity:m.opacity,vertexColors:m.vertexColors});n.colorNode=luz.cor(corComClarao);troca.set(m,n)}o.material=n});map.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true;o.matrixAutoUpdate=false;o.matrixWorldAutoUpdate=false});
  const T=F(W.tris(),2600000),v=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()],e=new THREE.Triangle();let n=0;
@@ -360,7 +361,7 @@ let falhas=0,banco=null;const laco=t=>{if(banco?.quadro(t))return;if(!quadro(t,!
   abertura+=(JEITO[qual].sp+speed*4+ar*14+kick*900+trauma*10-aim*5-abertura)*ease(14);const g_=Math.round(Math.max(1,abertura));if(g_!==gAnt)$('x').style.setProperty('--g',(gAnt=g_)+'px');$('x').classList.toggle('alvo',alvo_);$('x').dataset.w=qual}
  if(lente!==lenteAntes){lenteAntes=lente;$('x').style.opacity=caido[0]?0:1-lente;const l=$('luneta');l.style.visibility=lente>0?'visible':'hidden';l.style.opacity=lente;l.firstElementChild.style.transform=`scale(${1.45-.45*lente})`}
  // ao mirar, a câmera se aproxima e passa para a 1ª pessoa
- const atras=terceira&&aim<.2&&!!camera3&&!!eu,recuo=atras?camera3(cam,E,yaw,pitch,kick,1-aim*5):0;
+ const semMira=[0,1,5,7,8].includes(qual),atras=terceira&&(semMira||aim<.2)&&!!camera3&&!!eu,recuo=atras?camera3(cam,E,yaw,pitch,kick,semMira?1-aim*.35:1-aim*5):0;
  cam.updateMatrixWorld();
  // com a luneta, só interessa o que cabe no círculo dela
  {const d=lente>.98?.94*Math.min(innerWidth,innerHeight):0;janela.x=d?d/innerWidth:1;janela.y=d?d/innerHeight:1}visiveis(R,cam);S.eco(ambiente?.(dt,cam,camera3?.parede)??0);rotulos.esconde();clarao(cam,atras?0:flashO,aim,lente>.5);campo.setFromProjectionMatrix(mat4.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse),cam.coordinateSystem);

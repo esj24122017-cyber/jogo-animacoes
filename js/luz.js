@@ -8,6 +8,6 @@ export function criarLuz(scene,sol,comSombra){
   cor(base){
    ceu??=varying(mix(vec3(.2,.19,.2),vec3(.3,.34,.43),normalWorld.y.mul(.5).add(.5)));
    direta??=varying(vec3(.48,.42,.32).mul(max(dot(normalWorld,vec3(SOL.x,SOL.y,SOL.z)),0)));
-   sombra??=comSombra?shadow(sol):1;
+   sombra??=comSombra?shadow(sol).x:1;
    return vec4(base.rgb.mul(ceu.add(direta.mul(sombra))),base.a)},
   async assar(){},sol:()=>1,passo(){}}}
