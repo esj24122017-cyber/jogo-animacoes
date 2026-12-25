@@ -54,3 +54,13 @@
 /* mira por arma */
 #x[data-w="1"]::before,#x[data-w="7"]::before,#x[data-w="8"]::before{content:"";position:absolute;left:calc(-4px - var(--g,4px));top:calc(-4px - var(--g,4px));width:calc(8px + 2*var(--g,4px));height:calc(8px + 2*var(--g,4px));border:1px solid #fffa;border-radius:50%}
 #x[data-w="7"] i,#x[data-w="8"] i{display:none}
+
+#pad{left:max(4px,env(safe-area-inset-left))!important;bottom:max(4px,env(safe-area-inset-bottom))!important;width:176px!important;height:176px!important}
+#knob{width:74px!important;height:74px!important;top:49px!important}
+body.vendo #menu{visibility:hidden}
+#vitrine{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:8px;padding:12px;box-sizing:border-box;color:#fff;font-family:system-ui,sans-serif}
+#vitrine[hidden]{display:none}
+#vgiro{position:absolute;inset:0;touch-action:none}
+#vitrine h2,#vitrine nav{position:relative;margin:0;text-shadow:0 2px 0 #000}
+#vitrine nav{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+#vitrine button{min-height:44px;padding:8px 14px;background:#0d0a09cc;color:#fff;border:2px solid #ff7a00;border-radius:8px;font:700 15px system-ui,sans-serif}

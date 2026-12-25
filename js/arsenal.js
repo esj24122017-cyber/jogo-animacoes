@@ -1,8 +1,9 @@
+import {grito} from './explosao.js';
 // granada com arco previsto, faca, modos pessoais e desafios do dia
 import * as THREE from 'three';
 import {icone} from './menu.js';
 import {mudarModo} from './net.js';
-export function criarArsenal(scene,S,explodir,facada){
+export function criarArsenal(scene,S,explodir,facada,explosao){
  const $=i=>document.getElementById(i),dia=Math.floor(Date.now()/864e5);
  const LISTA=[['abates','Elimine 10 oponentes',10],['cabeca','Acerte 8 tiros na cabeça',8],['granada','2 eliminações com granada',2],['faca','2 eliminações com faca',2],['longe','Elimine a mais de 15 m',1],['serie','Faça 5 eliminações seguidas',5]];
  const DIA=[0,2,4].map(k=>LISTA[(dia+k)%6]);
@@ -26,9 +27,6 @@ export function criarArsenal(scene,S,explodir,facada){
  const bola=new THREE.SphereGeometry(.05,8,6),casco=new THREE.MeshBasicMaterial({color:0x2f4a22}),vivas=[],livres=[];
  function solta(p,v,dono,tempo){const m=livres.pop()||new THREE.Mesh(bola,casco);m.position.copy(p);scene.add(m);vivas.push({m,v,dono,t:tempo})}
  // clarão e estilhaços reaproveitados
- const luz=new THREE.MeshBasicMaterial({color:0xffb347,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
- const fogo=new THREE.Mesh(new THREE.SphereGeometry(1,16,10),luz);fogo.visible=false;scene.add(fogo);
- const cacos=Array.from({length:24},()=>{const m=new THREE.Mesh(bola,luz);m.visible=false;scene.add(m);return{m,v:new THREE.Vector3()}});let chama=0;
  const arco=new THREE.Line(new THREE.BufferGeometry().setFromPoints(Array.from({length:30},()=>new THREE.Vector3())).setAttribute('normal',new THREE.Float32BufferAttribute(90,3)),new THREE.LineBasicMaterial({color:0xffe08a}));arco.frustumCulled=false;arco.visible=false;scene.add(arco);
  const p=new THREE.Vector3(),v=new THREE.Vector3();
  const arremesso=c=>{const{E,yaw,pitch}=c,cp=Math.cos(pitch);p.set(E[0],E[1]+.75,E[2]);v.set(-Math.sin(yaw)*cp*6,Math.sin(pitch)*6+2,-Math.cos(yaw)*cp*6)};
@@ -48,11 +46,10 @@ export function criarArsenal(scene,S,explodir,facada){
     solta(p,new THREE.Vector3((E[alvo]-E[k]+err())/t,(E[alvo+1]-E[k+1]-.6)/t+4.5*t,(E[alvo+2]-E[k+2]+err())/t),i,1.6);S.em('troca',E[k],E[k+2],E,c.yaw,2,.6);esperaNpc=10;break}}
   for(let i=vivas.length-1;i>=0;i--){const g=vivas[i];voar(g.m.position,g.v,dt,parede);if((g.t-=dt)>0)continue;
    const onde=g.m.position;scene.remove(g.m);livres.push(g.m);vivas.splice(i,1);const ids=explodir(onde,g.dono);if(!g.dono)ultG=[ids,performance.now()];
-   chama=1;fogo.position.copy(onde);for(const s of cacos){s.m.position.copy(onde);s.v.set(Math.random()-.5,Math.random()*.8,Math.random()-.5).multiplyScalar(9)}}
-  if(chama>0){chama=Math.max(0,chama-dt*1.8);const k=1-chama;fogo.visible=chama>.55;fogo.scale.setScalar(.2+k*2.5);luz.opacity=chama;
-   for(const s of cacos){s.m.visible=chama>0;s.v.y-=12*dt;s.m.position.addScaledVector(s.v,dt)}}
+   explosao.boom(onde,1.5);grito('KABUM!')}
+  explosao.passo(dt);
   const chave=[$('menu').hidden,qtd,modo].join();if(chave!==antes){antes=chave;info.innerHTML=$('menu').hidden?`${icone('granada',18).repeat(qtd)||'Sem granadas'} ${botoes.length?'':'<b>G</b> &nbsp; '+icone('faca',18)+' <b>Q</b>'} ${modo?'&nbsp; '+$('modo').options[modo].text:''}`:''}}
- const boom=onde=>{chama=1;fogo.position.copy(onde);for(const s of cacos){s.m.position.copy(onde);s.v.set(Math.random()-.5,Math.random()*.8,Math.random()-.5).multiplyScalar(9)}};
+ const boom=onde=>explosao.boom(onde,1.2);
  function abate(id){const t=performance.now();abates++;serie++;if(abates%2===0)qtd=Math.min(3,qtd+1);
   soma('abates');if((feito.serie||0)<serie)soma('serie',serie);
   if(t-ultG[1]<1500&&ultG[0].includes(id))soma('granada');if(t-ultF[1]<1500&&ultF[0]===id)soma('faca');

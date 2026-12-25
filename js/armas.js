@@ -1,4 +1,5 @@
 import {criarPernas} from './pernas.js';
+import {vestir} from './visual.js';
 import {ALTURA} from './config.js';
 import * as THREE from 'three';
 import {uniform,vec3,normalView,positionViewDirection,materialColor,dot,pow,float,normalize} from 'three/tsl';
@@ -86,6 +87,7 @@ export function maos(A){
  return{base:v(),
   parado:faz(2.4,13,t=>[[0,Math.sin(t*P)*.006,0]]),
   andar:faz(.8,17,t=>[[Math.sin(t*P)*.012,Math.abs(Math.sin(t*P))*.018-.009,0]]),
+  correr:faz(.56,17,t=>[[Math.sin(t*P)*.05-.04,Math.abs(Math.sin(t*P))*.05-.11,.07+Math.sin(t*P*2)*.02]]),
   fogo:faz(.22,9,t=>{const k=Math.sin(Math.min(1,t*2.5)*Math.PI/2)*(1-t)**2;return[[0,k*.04,k*.09]]}),
   recarga:faz(1.5,31,t=>{const e=sino(t,0,.2,.8,1),m=sino(t,.2,.45,.55,.8);return[[0,-.07*e,.02*e],[0,-.24*m,.14*m]]})}}
 // cinemática inversa de dois ossos: ombro -> cotovelo -> mão no alvo
@@ -100,7 +102,7 @@ function alcancar(braco,ante,mao,alvo,polo){
 function gravar(g,O,rest,w,M,centro){
  const dedos=[];for(const h of O.mao)h.traverse(o=>{if(o.isBone)dedos.push(o)});
  const bones=[...O.braco,...O.ante,...dedos],r0=bones.map((o,i)=>i<4?rest[i].clone():o.quaternion.clone()),clips={},grip=v().fromArray(PEGADA[ARMAS[w].c]);
- for(const k of['parado','andar','fogo','recarga']){const{dur,f}=M[k],T=[],Q=bones.map(()=>[]),G=[];
+ for(const k of['parado','andar','correr','fogo','recarga']){const{dur,f}=M[k],T=[],Q=bones.map(()=>[]),G=[];
   f.forEach(([r,l],n)=>{T.push(dur*n/(f.length-1));bones.forEach((o,i)=>o.quaternion.copy(r0[i]));
    const tr=r.clone().sub(M.base).add(grip),tl=l.clone().sub(M.base).add(grip);
    [tl,tr].forEach((alvo,i)=>{alcancar(O.braco[i],O.ante[i],O.mao[i],alvo.clone().add(v().fromArray(PEGA[i].pos)),v().set(i?1.3:-1.1,-.8,.1));pegar(O.mao[i],i)});
@@ -110,8 +112,8 @@ function gravar(g,O,rest,w,M,centro){
  bones.forEach((o,i)=>o.quaternion.copy(r0[i]));return clips}
 const cache=new Map();
 // cópia do personagem segurando as três armas, com braços animados e pernas que andam
-export function personagem(molde,id,fuzis,dados,recargas){
- const g=new THREE.Group(),m=clone(molde);g.add(m);g.updateMatrixWorld(true);
+export function personagem(molde,id,fuzis,dados,recargas,visual){
+ const g=new THREE.Group(),m=clone(molde);if(visual!==undefined)vestir(m,visual);g.add(m);g.updateMatrixWorld(true);
  const O={};for(const k in OSSOS)O[k]=OSSOS[k].map(re=>acha(m,re));
  // frente: o personagem deve olhar para -Z (braço esquerdo em -X)
  if(O.braco[0]&&O.braco[0].getWorldPosition(v()).x>0){m.rotation.y=Math.PI;g.updateMatrixWorld(true)}
@@ -123,7 +125,8 @@ export function personagem(molde,id,fuzis,dados,recargas){
  for(const a of A)for(const k of['fogo','recarga']){a[k].setLoop(THREE.LoopOnce);a[k].clampWhenFinished=true}
  let arma=-1,atual='parado',rl=0,atira=0,passos=0;const peso={};
  const raiz=new THREE.Group();raiz.add(g);raiz.scale.setScalar(ALTURA);raiz.visible=false;
- return{g:raiz,andar:criarPernas(g,O.coxa),
+ const andar=criarPernas(g,O.coxa);
+ return{g:raiz,andar,
   anima(dt,w,movendo,tiro,recarga){
    const a=A[w];
    if(w!==arma){mixer.stopAllAction();armas.forEach((o,i)=>o.visible=i===w);arma=w;atual='parado';for(const k in a){peso[k]=k==='parado'?1:0;a[k].reset().play().setEffectiveWeight(peso[k])}}
@@ -131,7 +134,7 @@ export function personagem(molde,id,fuzis,dados,recargas){
    // a rede atualiza em pulsos: segura o "andando" para não ficar alternando
    passos=movendo?.2:passos-dt;
    if(novo){atual=novo;a[novo].reset().play();if(novo==='recarga')a[novo].setDuration(recargas[w])}
-   else if(!((atual==='fogo'||atual==='recarga')&&a[atual].isRunning()))atual=passos>0&&atira<=0?'andar':'parado';
+   else if(!((atual==='fogo'||atual==='recarga')&&a[atual].isRunning()))atual=passos>0&&atira<=0?(andar.correndo?'correr':'andar'):'parado';
    // pesos sempre somam 1: troca suave, sem piscar para a pose de braços abertos
    let soma=0;const f=Math.min(1,dt*(atual==='fogo'?30:12));for(const k in a)soma+=peso[k]+=((k===atual?1:0)-peso[k])*f;
    for(const k in a)a[k].setEffectiveWeight(peso[k]/soma);
