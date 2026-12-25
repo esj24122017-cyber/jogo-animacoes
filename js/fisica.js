@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
 const V=()=>new THREE.Vector3(),Q=()=>new THREE.Quaternion(),BAIXO=new THREE.Vector3(0,-1,0),R=.04,N=15;
 const LIGA=[0,1,1,2,1,3,1,4,3,4,0,9,0,10,9,10,3,9,4,10,3,10,4,9,0,3,0,4,3,5,5,7,4,6,6,8,9,11,11,13,10,12,12,14,2,3,2,4];
-const MIN=[7,1,.7,8,1,.7,13,9,.75,14,10,.75,2,0,.9,11,12,.7];
+const MIN=[7,1,.7,8,1,.7,13,9,.75,14,10,.75,2,0,.9,11,12,.7, 0,2,.92, 1,11,.55, 1,12,.55, 2,9,.8, 2,10,.8];
 // quadril, peito, cabeça, ombros, cotovelos, mãos, coxas, joelhos, pés
 const PESO=[5,6,2,3,3,1,1,.5,.5,4,4,2,2,1,1];
 const acha=(o,re)=>{let r;o.traverse(x=>{if(!r&&x.isBone&&re.test(x.name))r=x});return r};
@@ -18,7 +18,7 @@ export function criarFisica(scene,parede){
  const base=(P)=>{const x=V().set(P[30]-P[27],P[31]-P[28],P[32]-P[29]).normalize(),y=V().set(P[3]-P[0],P[4]-P[1],P[5]-P[2]).normalize();x.addScaledVector(y,-x.dot(y)).normalize();return Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,V().crossVectors(x,y)))};
  function remover(c){const i=corpos.indexOf(c);if(i<0)return;corpos.splice(i,1);scene.remove(c.g);c.g.userData.pool.push(c.g);if(pego?.c===c)pego=null}
  // empurra com força só perto da altura atingida (alt, acima dos pés); o resto do corpo cai junto
- function chutar(c,dx,dz,forca,alt=.5){const pe=Math.min(c.P[40],c.P[43]);for(let i=0;i<N;i++){const k=i*3,w=Math.exp(-(((c.P[k+1]-pe-alt)/.14)**2)),f=forca*(.003+.018*w)*Math.sqrt(2.5/PESO[i]);c.A[k]-=dx*f;c.A[k+2]-=dz*f;c.A[k+1]-=f*.15*w}c.quieto=0}
+ function chutar(c,dx,dz,forca,alt=.5){const pe=Math.min(c.P[40],c.P[43]);for(let i=0;i<N;i++){const k=i*3,w=Math.exp(-(((c.P[k+1]-pe-alt)/.14)**2)),f=forca*(.003+.011*w)*Math.sqrt(2.5/PESO[i]);c.A[k]-=dx*f;c.A[k+2]-=dz*f;c.A[k+1]-=f*.15*w}c.quieto=0}
  function morrer(fonte,dx,dz,semCabeca,forca=1.5,alt){
   const g=copia(fonte);g.visible=true;scene.add(g);g.updateMatrixWorld(true);
   const bra=[/L_UpperArm|arm_upper_L_\d/i,/R_UpperArm|arm_upper_R_\d/i].map(r=>acha(g,r)),ante=[/L_Forearm|arm_lower_L_\d/i,/R_Forearm|arm_lower_R_\d/i].map(r=>acha(g,r)),mao=[/L_Hand|^hand_L/i,/R_Hand|^hand_R/i].map(r=>acha(g,r)),
@@ -35,18 +35,23 @@ export function criarFisica(scene,parede){
    seg:[[espinha,cab,0,1],[pesc,cab,1,2],[bra[0],ante[0],3,5],[ante[0],mao[0],5,7],[bra[1],ante[1],4,6],[ante[1],mao[1],6,8],[coxa[0],can[0],9,11],[can[0],pe[0],11,13],[coxa[1],can[1],10,12],[can[1],pe[1],12,14]].filter(s=>s[0])};
   if(semCabeca)cab.scale.setScalar(.001);
   corpos.push(c);chutar(c,dx,dz,forca,alt);if(corpos.length>4)remover(corpos.reduce((a,b)=>b.idade>a.idade?b:a));return c}
+ // joelho só dobra para a frente e cotovelo só para trás
+ function dobras(c){const{P}=c,f=V().set(P[3]-P[0],P[4]-P[1],P[5]-P[2]).cross(V().set(P[30]-P[27],P[31]-P[28],P[32]-P[29])).normalize();
+  for(const[i,m,j,s]of[[9,11,13,1],[10,12,14,1],[3,5,7,-1],[4,6,8,-1]]){let e=0;const u=f.toArray();for(let k=0;k<3;k++)e+=(P[m*3+k]-(P[i*3+k]+P[j*3+k])/2)*u[k]*s;
+   if(e<0)for(let k=0;k<3;k++){const d=-e*u[k]*s*.2;P[m*3+k]+=d;P[i*3+k]-=d/2;P[j*3+k]-=d/2}}}
  function passoFixo(c,h){const{P,A,chao,liga}=c;c.q++;
   for(let i=0;i<N;i++){const k=i*3;
-   for(let e=0;e<3;e++){const v=(P[k+e]-A[k+e])*.975;A[k+e]=P[k+e];P[k+e]+=v}P[k+1]-=13*h*h}
+   for(let e=0;e<3;e++){const v=Math.max(-.07,Math.min(.07,(P[k+e]-A[k+e])*.975));A[k+e]=P[k+e];P[k+e]+=v}P[k+1]-=13*h*h}
   if(pego?.c===c){const k=pego.i*3;P[k]+=(pego.x-P[k])*.35;P[k+1]+=(pego.y-P[k+1])*.35;P[k+2]+=(pego.z-P[k+2])*.35}
-  for(let it=0;it<6;it++)for(let j=0;j<liga.length;j+=4){const x=liga[j]*3,y=liga[j+1]*3,dx=P[y]-P[x],dy=P[y+1]-P[x+1],dz=P[y+2]-P[x+2],l=Math.hypot(dx,dy,dz)||1e-6;
+  for(let it=0;it<10;it++)for(let j=0;j<liga.length;j+=4){const x=liga[j]*3,y=liga[j+1]*3,dx=P[y]-P[x],dy=P[y+1]-P[x+1],dz=P[y+2]-P[x+2],l=Math.hypot(dx,dy,dz)||1e-6;
    if(liga[j+3]&&l>=liga[j+2])continue;const f=(l-liga[j+2])/l,u=PESO[y/3]/(PESO[x/3]+PESO[y/3]),a=f*u,b=f-a;P[x]+=dx*a;P[x+1]+=dy*a;P[x+2]+=dz*a;P[y]-=dx*b;P[y+1]-=dy*b;P[y+2]-=dz*b}
+  dobras(c);
   let mov=0;
   for(let i=0;i<N;i++){const k=i*3,mx=P[k]-A[k],mz=P[k+2]-A[k+2],m=Math.hypot(mx,mz);
    if(m>.02&&(i<3||i===7||i===8||i>12)&&parede){o.set(A[k],A[k+1]+.02,A[k+2]);d.set(mx/m,0,mz/m);if(parede(o,d,m+R)<m+R){P[k]=A[k];P[k+2]=A[k+2]}}
    // chão: recalcula em rodízio (economiza CPU)
    const u=c.U;if(parede&&(chao[i]<-900||Math.abs(P[k]-u[i*2])+Math.abs(P[k+2]-u[i*2+1])>.05)){u[i*2]=P[k];u[i*2+1]=P[k+2];o.set(P[k],P[k+1]+.25,P[k+2]);const t=parede(o,BAIXO,1.5);chao[i]=t<1.5?o.y-t:-1e3}
-   const min=chao[i]+R;if(P[k+1]<min){P[k+1]=min;A[k]+=(P[k]-A[k])*.3;A[k+2]+=(P[k+2]-A[k+2])*.3}
+   const min=chao[i]+R;if(P[k+1]<min){P[k+1]=min;A[k]+=(P[k]-A[k])*.55;A[k+2]+=(P[k+2]-A[k+2])*.55;A[k+1]=P[k+1]}
    mov+=Math.abs(P[k]-A[k])+Math.abs(P[k+1]-A[k+1])+Math.abs(P[k+2]-A[k+2])}
   c.quieto=mov<.012&&pego?.c!==c?c.quieto+h:0}
  function mirar(o1,f,dir){o1.updateWorldMatrix(true,false);f.updateWorldMatrix(true,false);f.getWorldPosition(b).sub(o1.getWorldPosition(a)).normalize();q.setFromUnitVectors(b,dir.normalize()).multiply(o1.getWorldQuaternion(qp));o1.quaternion.copy(o1.parent.getWorldQuaternion(qp).invert().multiply(q))}

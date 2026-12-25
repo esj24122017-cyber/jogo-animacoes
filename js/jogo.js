@@ -133,10 +133,10 @@ function impactos(dt,pular){const E=ents;for(let i=0;i<8;i++){const b=i*8,hp=E[b
    E[b]=preso[i][0];E[b+2]=preso[i][1];E[b+7]=0;}}
  puloAntes=pular}
 colidir=P.f('Colisão entre corpos',colidir);impactos=P.f('Impactos e quedas',impactos);renascer=P.f('Renascimento',renascer);
-let terceira=false;try{terceira=localStorage.getItem('terceira')==='1'}catch{}
+let terceira=true;try{terceira=localStorage.getItem('terceira2')!=='0'}catch{}
 let eu=null,reforco=null,camera3=null,euX=0,euZ=0,euW=0;
 const botao3=document.createElement('button');botao3.className='t';botao3.id='tv';botao3.hidden=true;botao3.textContent='3ª';botao3.setAttribute('aria-label','Trocar entre 1ª e 3ª pessoa');botao3.style.cssText='left:56px;top:8px;width:40px;height:40px';document.body.append(botao3);
-const alternar=()=>{terceira=!terceira;botao3.classList.toggle('on',terceira);try{localStorage.setItem('terceira',terceira?'1':'0')}catch{}};
+const alternar=()=>{terceira=!terceira;botao3.classList.toggle('on',terceira);try{localStorage.setItem('terceira2',terceira?'1':'0')}catch{}};
 botao3.classList.toggle('on',terceira);botao3.onpointerdown=e=>{e.preventDefault();alternar()};
 addEventListener('keydown',e=>{if(e.code==='KeyV'&&!e.repeat&&play)alternar()});
 let montar=()=>{};
@@ -198,6 +198,8 @@ const pausar=()=>{if(!play)return;for(const k in keys)keys[k]=0;fire=aiming=jump
 const voltar=()=>{$('menu').hidden=true;$('b').hidden=true};
 document.onpointerlockchange=()=>{if(touch)return;document.pointerLockElement?play&&voltar():pausar()};$('mn').onclick=pausar;
 let zoom=4;
+const refl=document.createElement('div');refl.id='refl';refl.style.cssText='position:fixed;left:50%;top:50%;width:min(34vmin,260px);transform:translate(-50%,-50%);pointer-events:none;display:none;z-index:1';
+refl.innerHTML='<svg viewBox="-100 -100 200 200" style="display:block;width:100%;overflow:visible"><path d="M-70 58V-30Q-70-66-34-66H34Q70-66 70-30V58Z" fill="rgba(150,210,255,.06)" stroke="#15191d" stroke-width="11" stroke-linejoin="round"/><path d="M-63 52V-29Q-63-59-33-59H33Q63-59 63-29V52" fill="none" stroke="#8b98a3" stroke-opacity=".5" stroke-width="1.5"/><path d="M-78 57H78L64 82H-64Z" fill="#15191d"/><circle r="8" fill="#ff2a1f" opacity=".22"/><circle r="3" fill="#ff3b2f"/></svg>';document.body.append(refl);
 const zm=document.createElement('div');zm.id='zm';zm.hidden=true;zm.innerHTML='<i></i><b></b>';document.body.append(zm);
 const mudaZoom=d=>{zoom=Math.max(2,Math.min(12,zoom+d));zm.firstChild.style.height=(zoom-2)*10+'%';zm.lastChild.textContent=zoom.toFixed(1)+'×'};mudaZoom(0);
 const arrZ=e=>{e.preventDefault();const r=zm.getBoundingClientRect();mudaZoom(2+10*Math.max(0,Math.min(1,(r.bottom-e.clientY)/r.height))-zoom)};
@@ -353,7 +355,7 @@ let falhas=0,banco=null;const laco=t=>{if(banco?.quadro(t))return;if(!quadro(t,!
   abertura+=(JEITO[qual].sp+speed*4+ar*14+kick*900+trauma*10-aim*5-abertura)*ease(14);const g_=Math.round(Math.max(1,abertura));if(g_!==gAnt)$('x').style.setProperty('--g',(gAnt=g_)+'px');$('x').classList.toggle('alvo',alvo_);$('x').dataset.w=qual}
  if(lente!==lenteAntes){lenteAntes=lente;$('x').style.opacity=caido[0]?0:1-lente;const l=$('luneta');l.style.visibility=lente>0?'visible':'hidden';l.style.opacity=lente;l.firstElementChild.style.transform=`scale(${1.45-.45*lente})`}
  // ao mirar, a câmera se aproxima e passa para a 1ª pessoa
- const atras=terceira&&aim<.5&&!!camera3&&!!eu,recuo=atras?camera3(cam,E,yaw,pitch,kick,1-aim*2):0;
+ const atras=terceira&&aim<.2&&!!camera3&&!!eu,recuo=atras?camera3(cam,E,yaw,pitch,kick,1-aim*5):0;
  cam.updateMatrixWorld();
  // com a luneta, só interessa o que cabe no círculo dela
  {const d=lente>.98?.94*Math.min(innerWidth,innerHeight):0;janela.x=d?d/innerWidth:1;janela.y=d?d/innerHeight:1}visiveis(R,cam);S.eco(ambiente?.(dt,cam,camera3?.parede)??0);rotulos.esconde();clarao(cam,atras?0:flashO,aim,lente>.5);campo.setFromProjectionMatrix(mat4.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse),cam.coordinateSystem);
@@ -408,7 +410,8 @@ let falhas=0,banco=null;const laco=t=>{if(banco?.quadro(t))return;if(!quadro(t,!
  if(ph==3){const rank=[0,...vivos].map(i=>[name(i),E[i*8+5]]).sort((a,b)=>b[1]-a[1]);end+=.13;$('mid').textContent='';if(end>10)podio.mostra(rank)}
  else {end=0;podio.some();const txt=String(ph==1?Math.ceil(tm):E[4]<=0?'Você quebrou!':caido[0]?'Caído! Um jogador precisa ficar perto por 5 s':''),el=$('mid');if(el.textContent!==txt)el.textContent=txt}
  }
- vm.visible=E[4]>0&&!caido[0]&&lente<.98&&!atras&&!X.voando;
+ vm.visible=E[4]>0&&!caido[0]&&lente<.98&&!atras&&!X.voando&&aim<.35;
+ {const m=aim>=.35&&!sniper&&E[4]>0&&!caido[0]&&!atras&&ph!==3;refl.style.display=m?'block':'none';$('x').style.opacity=caido[0]||m?0:1-lente}
  corpos.forEach((c,i)=>{c.g.visible=i===visual%3&&E[4]>0&&pitch<-.45&&!atras;if(!c.g.visible)return;c.g.position.set(E[0]+Math.sin(yaw)*.08,camY,E[2]+Math.cos(yaw)*.08);c.g.rotation.y=yaw;c.andar(bob*1.6,Math.min(1,speed/2))});
  if(ph!==3)pulou=false;
  const cena=vitoria(dt,ph===3&&!pulou,cam,()=>{const l=[0,...vivos].map(i=>({i,abates:E[i*8+5]})).sort((a,b)=>b.abates-a.abates).slice(0,3).map((r,n)=>({...r,lugar:n+1,nome:name(r.i),e:[...E.subarray(r.i*8,r.i*8+8)],o:r.i===0?eu:avatares[slots[r.i]],arma:r.i===0?qual:armaDe(r.i)}));for(const w of l){w.e[4]=100;w.e[7]=0}return l.reverse()},camera3?.parede);
