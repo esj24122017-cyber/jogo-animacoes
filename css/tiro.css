@@ -64,3 +64,5 @@ body.vendo #menu{visibility:hidden}
 #vitrine h2,#vitrine nav{position:relative;margin:0;text-shadow:0 2px 0 #000}
 #vitrine nav{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
 #vitrine button{min-height:44px;padding:8px 14px;background:#0d0a09cc;color:#fff;border:2px solid #ff7a00;border-radius:8px;font:700 15px system-ui,sans-serif}
+#vitrine nav,#vitrine h2{position:relative!important;inset:auto!important;transform:none!important;width:auto!important;height:auto!important;flex:none;flex-direction:row!important}
+#vitrine button{position:static!important;transform:none!important;margin:0!important;width:auto!important;height:auto!important;flex:none}
