@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {PEGA,pegar} from './armas.js';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
 const N=8,fotos=[];
 const virar=t=>{t.repeat.y=-1;t.offset.y=1};
@@ -27,6 +28,7 @@ export function porSombra(m,c,e){if(!sombras[c])return;m.material=sombras[c][((M
 const RE={b:[/L_UpperArm|arm_upper_L_\d/i,/R_UpperArm|arm_upper_R_\d/i],a:[/L_Forearm|arm_lower_L_\d/i,/R_Forearm|arm_lower_R_\d/i],m:[/L_Hand|^hand_L/i,/R_Hand|^hand_R/i]};
 const acha=(c,re)=>{let r;c.traverse(o=>{if(!r&&o.isBone&&re.test(o.name))r=o});return r};
 const V=()=>new THREE.Vector3(),Q=()=>new THREE.Quaternion();
+const vec=a=>V().fromArray(a);
 function mirar(o,f,dir){o.updateWorldMatrix(true,false);const a=o.getWorldPosition(V()),b=f.getWorldPosition(V()),r=Q().setFromUnitVectors(b.sub(a).normalize(),dir.normalize()),w=o.getWorldQuaternion(Q());o.quaternion.copy(o.parent.getWorldQuaternion(Q()).invert().multiply(r.multiply(w)))}
 function ik(b,a,m,alvo,polo){b.updateWorldMatrix(true,false);const S=b.getWorldPosition(V()),E=a.getWorldPosition(V()),x=S.distanceTo(E),y=E.distanceTo(m.getWorldPosition(V()));
  const dir=alvo.clone().sub(S),d=Math.max(Math.abs(x-y)+1e-4,Math.min(x+y-1e-4,dir.length()));dir.normalize();const k=(x*x-y*y+d*d)/(2*d),p=polo.addScaledVector(dir,-polo.dot(dir)).normalize();
@@ -46,13 +48,8 @@ export function corpo(molde){
  const m=recortar(molde,n=>!BRACO.test(n)&&!/head|neck|eye|jaw/i.test(n));frente(m,acha(m,RE.b[0]));
  const g=new THREE.Group();g.add(m);g.scale.setScalar(.5);g.visible=false;g.updateMatrixWorld(true);
  const c=[/L_Thigh|leg_upper_L/i,/R_Thigh|leg_upper_R/i].map(r=>acha(m,r)).filter(Boolean).map(o=>[o,o.quaternion.clone(),V().set(1,0,0).applyQuaternion(o.parent.getWorldQuaternion(Q()).invert())]);
- return{g,andar:(w,f)=>c.forEach(([o,q,e],i)=>o.quaternion.setFromAxisAngle(e,Math.sin(w+i*Math.PI)*.5*f).multiply(q))}}
-// cadeias da mão destes personagens: polegar (thumb) e os outros dedos juntos (palm -> f_middle)
-const cadeia=(h,re)=>{const c=[];let o=h.children.find(x=>x.isBone&&re.test(x.name));while(o){c.push(o);o=o.children.find(x=>x.isBone)}return c};
-const base_=(x,y)=>{x.normalize();y.addScaledVector(x,-y.dot(x)).normalize();return Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,V().crossVectors(x,y)))};
-const vec=a=>V().fromArray(a);
-// pulso (relativo à arma), direção dos dedos, lado do polegar e lado da palma: [esquerda, direita]
-const PEGA=[{pos:[-.065,-.055,.05],x:[.7,.25,-.65],y:[-.3,.2,-.9],n:[.3,.95,0]},{pos:[.042,-.015,.075],x:[-.35,-.05,-.93],y:[-.1,1,0],n:[-1,0,0]}];
+ const om=RE.b.map(r=>acha(m,r));
+ return{g,ombros:()=>om.every(Boolean)?om.map(o=>o.getWorldPosition(V())):null,andar:(w,f)=>c.forEach(([o,q,e],i)=>o.quaternion.setFromAxisAngle(e,Math.sin(w+i*Math.PI)*.5*f).multiply(q))}}
 // braços do personagem do jogador, posados uma vez em cada arma; animar depois quase não custa nada
 export function bracos(molde){
  const m=recortar(molde,n=>BRACO.test(n)),O={};for(const k in RE)O[k]=RE[k].map(r=>acha(m,r));
@@ -67,23 +64,22 @@ export function bracos(molde){
    b.updateWorldMatrix(true,false);const S=b.getWorldPosition(V()),E=a.getWorldPosition(V()),max=(S.distanceTo(E)+E.distanceTo(mao.getWorldPosition(V())))*.96,sobra=S.distanceTo(alvo)-max;
    if(sobra>0){S.lerp(alvo,sobra/(sobra+max));b.position.copy(b.parent.worldToLocal(S))}
    mao.scale.setScalar(1.15);ik(b,a,mao,alvo,V().set(i?.7:-.7,-1,.2));
-   const pol=cadeia(mao,/thumb/i),ded=cadeia(mao,/palm|middle/i);if(pol.length<2||ded.length<2)return;
-   mao.updateWorldMatrix(true,true);
-   const w=o=>o.getWorldPosition(V()),atual=base_(w(ded[1]).sub(w(mao)),w(pol[1]).sub(w(ded[1])));
-   const x=vec(P.x).normalize(),y=vec(P.y),n=vec(P.n);n.addScaledVector(x,-n.dot(x)).normalize();
-   const r=base_(x.clone(),y.clone()).multiply(atual.invert()).multiply(mao.getWorldQuaternion(Q()));
-   mao.quaternion.copy(mao.parent.getWorldQuaternion(Q()).invert().multiply(r));
-   // dedos fechando em volta da arma
-   const dobra=(c,k,dir)=>c[k+1]&&mirar(c[k],c[k+1],dir),mix=(a,b,c)=>x.clone().multiplyScalar(a).addScaledVector(y,b).addScaledVector(n,c);
-   dobra(ded,0,mix(.97,0,.25));dobra(ded,1,mix(.3,0,.95));dobra(pol,0,mix(.6,.55,.45));dobra(pol,1,mix(.85,0,.5))});
+   pegar(mao,i)});
   // direções "para baixo" e "para trás" no espaço do ombro esquerdo (recarga)
   const b=O.b[0];b.parent.updateWorldMatrix(true,false);const S=b.getWorldPosition(V()),z=b.parent.worldToLocal(S.clone());
   return{s:salvar(),p:b.position.clone(),baixo:b.parent.worldToLocal(S.clone().add(V().set(0,-1,0))).sub(z),tras:b.parent.worldToLocal(S.clone().add(V().set(0,0,1))).sub(z)}};
- return(A,recarga=0)=>{
+ return(A,recarga=0,ombros=null,peso=0)=>{
   let p=poses.get(A.vm.id);if(!p)poses.set(A.vm.id,p=posar(A));
   if(A.braco!==m||m.parent!==A.vm){A.braco?.removeFromParent();A.vm.add(m);A.braco=m;m.userData.arma=null}
-  if(m.userData.arma!==A.vm.id){por(p.s);m.userData.arma=A.vm.id}
-  O.b[0].position.copy(p.p).addScaledVector(p.baixo,recarga*.2).addScaledVector(p.tras,recarga*.08)}}
+  por(p.s);
+  O.b[0].position.copy(p.p).addScaledVector(p.baixo,recarga*.2).addScaledVector(p.tras,recarga*.08);
+  if(!ombros||peso<=0)return;
+  // leva o ombro até o do corpo e refaz o cotovelo, sem a mão soltar a arma
+  O.m.forEach((mao,i)=>{const b=O.b[i],a=O.a[i];mao.updateWorldMatrix(true,false);
+   const H=mao.getWorldPosition(V()),giro=mao.getWorldQuaternion(Q()),S=b.getWorldPosition(V()),E=a.getWorldPosition(V()),max=(S.distanceTo(E)+E.distanceTo(H))*.98;
+   S.lerp(ombros[i],peso);const d=S.distanceTo(H);if(d>max)S.lerp(H,1-max/d);
+   b.position.copy(b.parent.worldToLocal(S));ik(b,a,mao,H,V().set(i?.7:-.7,-1,.2).applyQuaternion(A.vm.getWorldQuaternion(Q())));
+   mao.parent.updateWorldMatrix(true,false);mao.quaternion.copy(mao.parent.getWorldQuaternion(Q()).invert().multiply(giro))})}}
 // movimento da arma e dos braços na 1ª pessoa: troca, coice e recarga, tudo por cálculo (sem piscar)
 const passo=(a,b,x)=>THREE.MathUtils.smoothstep(x,a,b);
 export function animarVm(A,dt,rl){

@@ -35,16 +35,40 @@ export async function arma(gl,a){
  // cano para -Z e topo para +Y
  const geo=peca.geometry.clone().applyMatrix4(peca.matrixWorld).applyMatrix4(new THREE.Matrix4().makeRotationZ(-Math.PI/2)).applyMatrix4(new THREE.Matrix4().makeRotationY(Math.PI));geo.center();geo.computeBoundingBox();
  const d=geo.boundingBox.getSize(new THREE.Vector3()),[comp,punho,frente=0]=FORMA[a.low],k=comp/d.z;
- const grip=new THREE.Vector3().fromArray(PUNHO[a.c]),centro=new THREE.Vector3(0,.03+d.y*k*.18,-(.07+frente+comp*(.5-punho)));
- const apoio=grip.clone().add(a.c?new THREE.Vector3(-.03,.01,-Math.min(.28,comp*.42)):new THREE.Vector3(-.04,-.02,-.005));
+ const grip=new THREE.Vector3().fromArray(PUNHO[a.c]),centro=new THREE.Vector3(0,.03+d.y*k*.18,-(.02+frente*.35+comp*(.5-punho)));
  const m=new THREE.Mesh(geo,peca.material.clone());m.scale.setScalar(k);m.position.copy(grip).add(centro);m.frustumCulled=false;m.material.emissiveNode=luzArma;Object.assign(m.material,{name:'fuzil',metalness:0,roughness:.85});
+ // raio na malha: as mãos vão onde a arma realmente está
+ m.updateMatrixWorld(true);const raio=new THREE.Raycaster(),P=m.position.clone();
+ const toca=(z,dy)=>{raio.set(new THREE.Vector3(P.x,P.y-1,z),new THREE.Vector3(0,dy,0));const h=raio.intersectObject(m)[0];return h?h.point.y:null};
+ const zg=P.z+comp*(.5-punho),yg=toca(zg,1)??grip.y-.03,pg=new THREE.Vector3(P.x,yg+.035,zg);
+ const za=zg-Math.min(.22,comp*.36),apoio=a.c?new THREE.Vector3(P.x,(toca(za,1)??pg.y)+.015,za):pg.clone().add(new THREE.Vector3(-.01,-.012,0));
+ // o punho fica no lugar de sempre na tela: é a arma que se ajusta à mão
+ const ajuste=grip.clone().sub(pg);m.position.add(ajuste);apoio.add(ajuste);const centro2=m.position.clone().sub(grip);
  const vm=new THREE.Group(),cena=new THREE.Group();cena.add(m);vm.add(cena);
- return{vm,cena,grip,apoio,centro,c:a.c,m:JEITO[ARMAS.indexOf(a)],tf:9,e:0,sobe:0}}
+ return{vm,cena,grip,apoio,centro:centro2,c:a.c,m:JEITO[ARMAS.indexOf(a)],tf:9,e:0,sobe:0}}
 // aponta o osso "o" (cujo filho é "f") na direção do ponto alvo, em coordenadas do mundo
 const v=()=>new THREE.Vector3(),q=()=>new THREE.Quaternion();
 function mirar(o,f,dir){o.updateWorldMatrix(true,true);const a=o.getWorldPosition(v()),b=f.getWorldPosition(v());
  const r=q().setFromUnitVectors(b.sub(a).normalize(),dir.clone().normalize()),w=o.getWorldQuaternion(q()),p=o.parent.getWorldQuaternion(q());
  o.quaternion.copy(p.invert().multiply(r.multiply(w)))}
+// cadeias da mão destes personagens: polegar (thumb) e os outros dedos juntos (palm -> f_middle)
+const cadeia=(h,re)=>{const c=[];let o=h.children.find(x=>x.isBone&&re.test(x.name));while(o){c.push(o);o=o.children.find(x=>x.isBone)}return c};
+const base_=(x,y)=>{x.normalize();y.addScaledVector(x,-y.dot(x)).normalize();return Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,V().crossVectors(x,y)))};
+const vec=a=>V().fromArray(a);
+// pulso (relativo à arma), direção dos dedos, lado do polegar e lado da palma: [esquerda, direita]
+const V=()=>new THREE.Vector3(),Q=()=>new THREE.Quaternion();
+export const PEGA=[{pos:[-.065,-.055,.05],x:[.7,.25,-.65],y:[-.3,.2,-.9],n:[.3,.95,0]},{pos:[.042,-.015,.075],x:[-.35,-.05,-.93],y:[-.1,1,0],n:[-1,0,0]}];
+// gira o pulso e fecha os dedos em volta da arma (i: 0 esquerda, 1 direita)
+export function pegar(mao,i){const P=PEGA[i];
+   const pol=cadeia(mao,/thumb/i),ded=cadeia(mao,/palm|middle/i);if(pol.length<2||ded.length<2)return;
+   mao.updateWorldMatrix(true,true);
+   const w=o=>o.getWorldPosition(V()),atual=base_(w(ded[1]).sub(w(mao)),w(pol[1]).sub(w(ded[1])));
+   const x=vec(P.x).normalize(),y=vec(P.y),n=vec(P.n);n.addScaledVector(x,-n.dot(x)).normalize();
+   const r=base_(x.clone(),y.clone()).multiply(atual.invert()).multiply(mao.getWorldQuaternion(Q()));
+   mao.quaternion.copy(mao.parent.getWorldQuaternion(Q()).invert().multiply(r));
+   // dedos fechando em volta da arma
+   const dobra=(c,k,dir)=>c[k+1]&&mirar(c[k],c[k+1],dir),mix=(a,b,c)=>x.clone().multiplyScalar(a).addScaledVector(y,b).addScaledVector(n,c);
+   dobra(ded,0,mix(.97,0,.25));dobra(ded,1,mix(.3,0,.95));dobra(pol,0,mix(.6,.55,.45));dobra(pol,1,mix(.85,0,.5))}
 const OSSOS={braco:[/L_UpperArm|arm_upper_L_\d/i,/R_UpperArm|arm_upper_R_\d/i],ante:[/L_Forearm|arm_lower_L_\d/i,/R_Forearm|arm_lower_R_\d/i],mao:[/L_Hand|^hand_L/i,/R_Hand|^hand_R/i],coxa:[/L_Thigh|leg_upper_L/i,/R_Thigh|leg_upper_R/i],canela:[/L_Calf|leg_lower_L/i,/R_Calf|leg_lower_R/i]};
 const acha=(c,re)=>{let r;c.traverse(o=>{if(!r&&o.isBone&&re.test(o.name))r=o});return r};
 export const MODELOS=['poe','finn','rey'];
@@ -54,15 +78,15 @@ export async function base(gl,n){const s=(await gl.loadAsync(`modelos/${n}.glb`)
  const g=new THREE.Group();g.add(s);g.scale.setScalar(k);g.position.set(-c.x*k,-b.min.y*k,-c.z*k);const h=new THREE.Group();h.add(g);return h}
 export const NOMES=['Poe','Finn','Rey'];
 // onde a mão direita segura cada arma, no espaço do personagem (1,75 m, olhando para -Z)
-const PEGADA=[[.06,1.37,-.4],[.13,1.23,-.24],[.13,1.25,-.22]];
+const PEGADA=[[.07,1.35,-.4],[.14,1.23,-.27],[.14,1.26,-.26]];
 // trajetória das mãos para os personagens em 3ª pessoa: [direita (relativa ao punho), esquerda]
 export function maos(A){
- const L=A.c?[-.07,.03,-.3]:[-.07,-.01,-.02],P=Math.PI*2,sino=(t,a,b,c,d)=>THREE.MathUtils.smoothstep(t,a,b)*(1-THREE.MathUtils.smoothstep(t,c,d));
+ const L=A.apoio.clone().sub(A.grip).toArray(),P=Math.PI*2,sino=(t,a,b,c,d)=>THREE.MathUtils.smoothstep(t,a,b)*(1-THREE.MathUtils.smoothstep(t,c,d));
  const faz=(dur,n,fn)=>({dur,f:Array.from({length:n},(_,i)=>{const[r,l=[0,0,0]]=fn(i/(n-1));return[v().fromArray(r),v().fromArray(r).add(v().fromArray(L)).add(v().fromArray(l))]})});
  return{base:v(),
   parado:faz(2.4,13,t=>[[0,Math.sin(t*P)*.006,0]]),
   andar:faz(.8,17,t=>[[Math.sin(t*P)*.012,Math.abs(Math.sin(t*P))*.018-.009,0]]),
-  fogo:faz(.22,9,t=>{const k=Math.sin(Math.min(1,t*2.5)*Math.PI/2)*(1-t);return[[0,k*.025,k*.07]]}),
+  fogo:faz(.22,9,t=>{const k=Math.sin(Math.min(1,t*2.5)*Math.PI/2)*(1-t)**2;return[[0,k*.04,k*.09]]}),
   recarga:faz(1.5,31,t=>{const e=sino(t,0,.2,.8,1),m=sino(t,.2,.45,.55,.8);return[[0,-.07*e,.02*e],[0,-.24*m,.14*m]]})}}
 // cinemática inversa de dois ossos: ombro -> cotovelo -> mão no alvo
 function alcancar(braco,ante,mao,alvo,polo){
@@ -74,21 +98,17 @@ function alcancar(braco,ante,mao,alvo,polo){
  mirar(braco,ante,cot.clone().sub(S));mirar(ante,mao,S.addScaledVector(dir,d).sub(cot))}
 // grava as animações dos braços (uma vez por personagem+arma); no jogo o custo é só o do mixer
 function gravar(g,O,rest,w,M,centro){
- const bones=[...O.braco,...O.ante],clips={},grip=v().fromArray(PEGADA[ARMAS[w].c]);
+ const dedos=[];for(const h of O.mao)h.traverse(o=>{if(o.isBone)dedos.push(o)});
+ const bones=[...O.braco,...O.ante,...dedos],r0=bones.map((o,i)=>i<4?rest[i].clone():o.quaternion.clone()),clips={},grip=v().fromArray(PEGADA[ARMAS[w].c]);
  for(const k of['parado','andar','fogo','recarga']){const{dur,f}=M[k],T=[],Q=bones.map(()=>[]),G=[];
-  f.forEach(([r,l],n)=>{T.push(dur*n/(f.length-1));bones.forEach((o,i)=>o.quaternion.copy(rest[i]));
+  f.forEach(([r,l],n)=>{T.push(dur*n/(f.length-1));bones.forEach((o,i)=>o.quaternion.copy(r0[i]));
    const tr=r.clone().sub(M.base).add(grip),tl=l.clone().sub(M.base).add(grip);
-   [tl,tr].forEach((alvo,i)=>alcancar(O.braco[i],O.ante[i],O.mao[i],alvo,v().set(i?.7:-.7,-1,.2)));
+   [tl,tr].forEach((alvo,i)=>{alcancar(O.braco[i],O.ante[i],O.mao[i],alvo.clone().add(v().fromArray(PEGA[i].pos)),v().set(i?1.3:-1.1,-.8,.1));pegar(O.mao[i],i)});
    bones.forEach((o,i)=>o.quaternion.toArray(Q[i],n*4));
    tr.add(centro).sub(M.base).toArray(G,n*3)});
   clips[k]=new THREE.AnimationClip(k,dur,[...bones.map((o,i)=>new THREE.QuaternionKeyframeTrack(o.name+'.quaternion',T,Q[i])),new THREE.VectorKeyframeTrack('arma'+w+'.position',T,G)])}
- bones.forEach((o,i)=>o.quaternion.copy(rest[i]));return clips}
-const cache=new Map(),bracos=new Map();
-// mesma animação de braços em outra arma: só a posição da arma muda
-function trocarArma(base,w,M,centro){const grip=v().fromArray(PEGADA[ARMAS[w].c]),out={};
- for(const[k,c]of Object.entries(base.clips)){const G=[];M[k].f.forEach(([r],n)=>r.clone().sub(M.base).add(grip).add(centro).sub(M.base).toArray(G,n*3));
-  out[k]=new THREE.AnimationClip(k,c.duration,[...c.tracks.slice(0,-1),new THREE.VectorKeyframeTrack('arma'+w+'.position',c.tracks.at(-1).times,G)])}
- return out}
+ bones.forEach((o,i)=>o.quaternion.copy(r0[i]));return clips}
+const cache=new Map();
 // cópia do personagem segurando as três armas, com braços animados e pernas que andam
 export function personagem(molde,id,fuzis,dados,recargas){
  const g=new THREE.Group(),m=clone(molde);g.add(m);g.updateMatrixWorld(true);
@@ -98,8 +118,7 @@ export function personagem(molde,id,fuzis,dados,recargas){
  const rest=[...O.braco,...O.ante].map(o=>o.quaternion.clone());
  const armas=fuzis.map((f,w)=>{const a=f.g.clone();a.name='arma'+w;a.visible=false;g.add(a);return a});
  const coxas=O.coxa.filter(Boolean),r0=coxas.map(o=>o.quaternion.clone()),eixo=coxas.map(o=>v().set(1,0,0).applyQuaternion(o.parent.getWorldQuaternion(q()).invert()));
- const acoes=fuzis.map((f,w)=>{const k=id+':'+w;if(!cache.has(k)){const b=id+':'+ARMAS[w].c,pronto=bracos.get(b);
-   if(pronto)cache.set(k,trocarArma(pronto,w,dados[w],f.c));else{const clips=gravar(g,O,rest,w,dados[w],f.c);bracos.set(b,{clips});cache.set(k,clips)}}return cache.get(k)});
+ const acoes=fuzis.map((f,w)=>{const k=id+':'+w;if(!cache.has(k))cache.set(k,gravar(g,O,rest,w,dados[w],f.c));return cache.get(k)});
  const mixer=new THREE.AnimationMixer(g),A=acoes.map(c=>Object.fromEntries(Object.entries(c).map(([k,c])=>[k,mixer.clipAction(c)])));
  for(const a of A)for(const k of['fogo','recarga']){a[k].setLoop(THREE.LoopOnce);a[k].clampWhenFinished=true}
  let arma=-1,atual='parado',rl=0,atira=0,passos=0;const peso={};
