@@ -3,11 +3,11 @@ import * as THREE from 'three';
 const C=9,L=12,N=C*L,PASSO=1/60,VOLTAS=6;
 const V=()=>new THREE.Vector3();
 export function criarCapa(cena){
- const geo=new THREE.BufferGeometry(),P=new Float32Array(N*3),A=new Float32Array(N*3),pos=new THREE.BufferAttribute(P,3),cor=new Float32Array(N*3),ind=[],ouro=new THREE.Color(0xd9a21b),pano=new THREE.Color(0xa80f22);
- for(let y=0;y<L;y++)for(let x=0;x<C;x++){const i=y*C+x;(x===0||x===C-1||y===L-1?ouro:pano).toArray(cor,i*3);if(x<C-1&&y<L-1)ind.push(i,i+C,i+1,i+1,i+C,i+C+1)}
+ const geo=new THREE.BufferGeometry(),P=new Float32Array(N*3),A=new Float32Array(N*3),pos=new THREE.BufferAttribute(P,3),cor=new Float32Array(N*3),ind=[],borda=new THREE.Color(0x6e0712),pano=new THREE.Color(0xa80f22);
+ for(let y=0;y<L;y++)for(let x=0;x<C;x++){const i=y*C+x;(x===0||x===C-1||y===L-1?borda:pano).toArray(cor,i*3);if(x<C-1&&y<L-1)ind.push(i,i+C,i+1,i+1,i+C,i+C+1)}
  geo.setAttribute('position',pos);geo.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(N*3),3));geo.setAttribute('color',new THREE.BufferAttribute(cor,3));geo.setIndex(ind);
  const m=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,emissive:0x240307}));
- const gola=new THREE.Mesh(new THREE.TorusGeometry(1,.2,6,16),new THREE.MeshLambertMaterial({color:0xd9a21b}));gola.rotation.x=Math.PI/2;
+ const gola=new THREE.Mesh(new THREE.TorusGeometry(1,.2,6,16),new THREE.MeshLambertMaterial({color:0x8a0a18}));gola.rotation.x=Math.PI/2;
  const g=new THREE.Group();g.add(m,gola);m.frustumCulled=false;g.visible=false;cena.add(g);
  // ligações: lado, baixo, diagonal (não torce) e de duas em duas (não amassa)
  const lig=[];const liga=(a,x,y,f)=>{if(x>=0&&x<C&&y<L)lig.push(a,y*C+x,f)};
@@ -17,7 +17,7 @@ export function criarCapa(cena){
  const eo=V(),di=V(),pesc=V(),qd=V(),ant=V(),lado=V(),tras=V(),jl=V(),jr=V(),o=V();
  const acha=(o,re)=>{let r;o.traverse(x=>{if(!r&&x.isBone&&re.test(x.name))r=x});return r};
  // forma de repouso: trapézio que alarga para baixo
- const repouso=(x,y,p)=>{const u=x/(C-1)*2-1,v=y/(L-1);return p.copy(pesc).addScaledVector(lado,u*larg*(.42+.4*v)).addScaledVector(tras,larg*(.28+.12*v)-u*u*larg*.12*(1-v)).setY(pesc.y-v*larg*2.1)};
+ const repouso=(x,y,p)=>{const u=x/(C-1)*2-1,v=y/(L-1);return p.copy(pesc).addScaledVector(lado,u*larg*(.42+.4*v)).addScaledVector(tras,larg*(.46+.14*v)-u*u*larg*.12*(1-v)).setY(pesc.y-v*larg*2.1)};
  function montar(){for(let y=0;y<L;y++)for(let x=0;x<C;x++){const k=(y*C+x)*3;repouso(x,y,o).toArray(P,k);o.toArray(A,k)}
   for(let j=0;j<lig.length;j+=3){const a=lig[j]*3,b=lig[j+1]*3;rep[j/3]=Math.hypot(P[a]-P[b],P[a+1]-P[b+1],P[a+2]-P[b+2])}pronta=true}
  // empurra o tecido para fora de uma cápsula (tronco e coxas)
@@ -25,6 +25,11 @@ export function criarCapa(cena){
   for(let i=C;i<N;i++){const k=i*3,t=Math.max(0,Math.min(1,((P[k]-a.x)*abx+(P[k+1]-a.y)*aby+(P[k+2]-a.z)*abz)/l2)),dx=P[k]-a.x-abx*t,dz=P[k+2]-a.z-abz*t,dy=P[k+1]-a.y-aby*t,d=Math.hypot(dx,dy,dz);
    if(d<r){// sempre sai pelas costas, para nunca atravessar para a frente
     const falta=r-d;P[k]+=tras.x*falta;P[k+2]+=tras.z*falta}}}
+ // barreira: nenhum ponto passa do plano das costas (tronco e pernas), então o pano não corta o corpo
+ const z=p=>p.x*tras.x+p.z*tras.z;
+ function costas(){const zp=z(pesc),zq=z(qd),zj=Math.max(zq,jl?z(jl):zq,z(jr)),h=Math.max(.01,pesc.y-qd.y);
+  for(let i=C;i<N;i++){const k=i*3,f=(pesc.y-P[k+1])/h,min=(f<=1?zp+(zq-zp)*Math.max(0,f):zq+(zj-zq)*Math.min(1,f-1))+larg*.42,falta=min-(P[k]*tras.x+P[k+2]*tras.z);
+   if(falta>0){P[k]+=tras.x*falta;P[k+2]+=tras.z*falta;A[k]+=tras.x*falta;A[k+2]+=tras.z*falta}}}
  function passo_(chao,movel){tempo+=PASSO;
   const vx=(pesc.x-ant.x),vz=(pesc.z-ant.z),vel=Math.min(1,Math.hypot(vx,vz)/PASSO/3);
   for(let i=C;i<N;i++){const k=i*3,v=(i/C|0)/(L-1),u=i%C,onda=Math.sin(tempo*9+u*.9+v*4)*(.25+vel)*v*PASSO*PASSO*6;
@@ -34,7 +39,7 @@ export function criarCapa(cena){
   for(let it=0;it<VOLTAS;it++)for(let j=0;j<lig.length;j+=3){const a=lig[j],b=lig[j+1],ka=a*3,kb=b*3,dx=P[kb]-P[ka],dy=P[kb+1]-P[ka+1],dz=P[kb+2]-P[ka+2],d=Math.hypot(dx,dy,dz)||1e-6,f=(d-rep[j/3])/d*lig[j+2],fa=a<C?0:b<C?1:.5,fb=1-fa;
    P[ka]+=dx*f*fa;P[ka+1]+=dy*f*fa;P[ka+2]+=dz*f*fa;if(b>=C){P[kb]-=dx*f*fb;P[kb+1]-=dy*f*fb;P[kb+2]-=dz*f*fb}}
   capsula(pesc,qd,larg*.34);if(jl)capsula(qd,jl,larg*.24);capsula(qd,jr,larg*.24);
-  for(let i=C;i<N;i++){const k=i*3+1;if(P[k]<chao)P[k]=chao}}
+  for(let i=C;i<N;i++){const k=i*3+1;if(P[k]<chao)P[k]=chao}costas()}
  return{esconde(){g.visible=false;pronta=false},
   passo(dt,dn){
    if(dn!==dono){dono=dn;pronta=false;ossos=[/L_UpperArm|arm_upper_L_\d/i,/R_UpperArm|arm_upper_R_\d/i,/neck/i,/hips|pelvis/i,/L_Calf|leg_lower_L/i,/R_Calf|leg_lower_R/i].map(r=>acha(dn,r))}

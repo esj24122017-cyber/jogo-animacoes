@@ -34,6 +34,7 @@ import {criarArsenal} from './arsenal.js';
 import {montarMenu} from './menu.js';
 import {criarLuz} from './luz.js';
 import {criarCapa} from './capa.js';
+import {criarEfeitos} from './efeitos.js';
 import {criarFogo} from './fogo.js';
 import {criarCeu} from './ceu.js';
 import {criarBarris} from './barris.js';
@@ -292,7 +293,7 @@ function explodir(p,dono,peso=1,publica=true){const E=ents,alvos=[];if(publica)b
 function facada(){const E=ents,de=new THREE.Vector3(E[0],E[1]+.6,E[2]);for(let j=1;j<8;j++){const b=j*8;if(E[b+4]<=0)continue;const x=E[b]-E[0],z=E[b+2]-E[2],d=Math.hypot(x,z)||.01;
   if(d>1.1||Math.abs(E[b+1]-E[1])>.6||(-Math.sin(yaw)*x-Math.cos(yaw)*z)/d<.6||!livre(de,x,0,z,d))continue;
   hits.push([slots[j],100,1]);dirT[j]=[x/d,z/d];altT[j]=.6;forcaM[j]=2.4;return slots[j]}return null}
-const explosao=criarExplosao(scene),fogo=criarFogo(scene),capa=criarCapa(scene),ceuVivo=criarCeu(scene),soco=new Array(8).fill(0);
+const explosao=criarExplosao(scene),fogo=criarFogo(scene),capa=criarCapa(scene),FX=criarEfeitos(scene,cam),ceuVivo=criarCeu(scene),soco=new Array(8).fill(0);
 const boomSom=explosao.boom;explosao.boom=(p,e)=>{boomSom(p,e);S.estouro(p.x,p.z,ents,yaw)};
 const AR=criarArsenal(scene,S,explodir,facada,explosao);
 let cp_=0,cpv=0,cr=0,crv=0,qAnt=0,hpCam=100,tiroT=0,levanta=0,abertura=4,lenteAntes=-1,uh=0,lentos=0,bons=0;
@@ -403,27 +404,30 @@ let falhas=0;const laco=t=>{if(!quadro(t,!play?30:cfg.fps))return;if(!play){zm.h
  capsulas?.passo(dt,w=>S.toca(w===1?'cartucho':S.sorteia('capsula',2),.35,w===2?.8:.92+Math.random()*.16),aparece);if(shot&&!atras&&lente<.5)capsulas?.solta(cam,E[1]+.008,ARMAS[qual].c);
  if(A){
  if(shot){tiros++;A.tf=0;S.tiro(ARMAS[qual].voz);
+  {let d=30;if(camera3){const cp=Math.cos(pitch);d=Math.min(d,camera3.parede(new THREE.Vector3(E[0],E[1]+.75,E[2]),new THREE.Vector3(-Math.sin(yaw)*cp,Math.sin(pitch),-Math.cos(yaw)*cp),30))}if(hit)d=Math.min(d,Math.hypot(E[hit*8]-E[0],E[hit*8+2]-E[2]));FX.tiro(Math.max(.5,d),cfg.tex<=1||ajuste.nivel>1)}
   {const cp=Math.cos(pitch);barris?.tiro(new THREE.Vector3(E[0],E[1]+.8,E[2]),new THREE.Vector3(-Math.sin(yaw)*cp,Math.sin(pitch),-Math.cos(yaw)*cp))}
   if(ARMAS[qual].raio&&camera3){const cp=Math.cos(pitch),de=new THREE.Vector3(E[0],E[1]+.75,E[2]),r=new THREE.Vector3(-Math.sin(yaw)*cp,Math.sin(pitch),-Math.cos(yaw)*cp);let d=Math.min(30,camera3.parede(de,r,30));if(hit)d=Math.min(d,Math.hypot(E[hit*8]-E[0],E[hit*8+2]-E[2]));const p=de.addScaledVector(r,Math.max(.3,d-.1));explodir(p,0);AR.boom(p,qual===8?1.6:1.1)}if(!hit){S.toca('parede',.2,.9+Math.random()*.2,.08);if(Math.random()<.2)S.toca('zunido',.15,1.2,.1)}
   // o que cai no chão depois do tiro
   if(ARMAS[qual].low==='SNIPER1')S.toca('ferrolho',.6,1,.35)}if(rl>0&&!wasReload){S.toca('pente',.5,1,ARMAS[qual].rec*.3);const n=['rec_pistola','rec_saiga','rec_sniper'][ARMAS[qual].c];S.toca(n,.8,Math.max(.75,Math.min(1.25,S.duracao(n)/ARMAS[qual].rec)))}wasReload=rl>0;
  animarVm(A,dt,rl>0?1-rl/ARMAS[qual].rec:null);}
  const vivos=[1,2,3,4,5,6,7].filter(i=>!jogador(slots[i])?.fora);
+ FX.passo(dt,A,E[5]|0,ph!==3&&E[4]>0&&!caido[0]&&lente<.98&&!atras&&!X.voando,cfg.tex<=1||ajuste.nivel>1);
  const rival=vivos.reduce((r,i)=>r===null||E[i*8+5]>E[r*8+5]?i:r,null);
  if(t-uh>(movel?100:50)&&(uh=t))HUD.atualizar({t,hp:Math.max(0,E[4]),ammo,qual,rl:rl>0?1-rl/ARMAS[qual].rec:null,yaw,x:E[0],z:E[2],tempo:ph==2?Math.ceil(tm):null,
   eu:E[5],rival:rival===null?null:{nome:name(rival),k:E[rival*8+5]},pos:1+vivos.filter(i=>E[i*8+5]>E[5]).length,total:vivos.length+1,
   inimigos:vivos.filter(i=>E[i*8+4]>0&&E[i*8+7]>.1).map(i=>[E[i*8],E[i*8+2]])});
  if(touch){botoes(E[4]>0&&!caido[0]&&ph==2,ammo<ARMAS[qual].mag&&rl<=0);const off=!(E[4]>0&&fisica?.perto(E[0],E[2]));botaoE.classList.toggle('off',off);if(off)arrasta=0}
  if(t-hud>120){hud=t;
- if(ph==3){const rank=[0,...vivos].map(i=>[name(i),E[i*8+5]]).sort((a,b)=>b[1]-a[1]);if(srv.vencedor!=null)$('top').textContent=(srv.vencedor===meu?'Você':srv.players[srv.vencedor].nome)+' venceu a Corrida de Armas!';end+=.13;$('mid').textContent='';if(end>10)podio.mostra(rank)}
+ if(ph==3){const rank=[0,...vivos].map(i=>[name(i),E[i*8+5]]).sort((a,b)=>b[1]-a[1]);if(srv.vencedor!=null)$('top').textContent=(srv.vencedor===meu?'Você':srv.players[srv.vencedor].nome)+' venceu a Corrida de Armas!';end+=.13;$('mid').textContent='';
+  podio.titulo(srv.vencedor!=null?srv.vencedor===meu:E[5]>0&&vivos.every(i=>E[i*8+5]<=E[5]),srv.vencedor!=null?$('top').textContent:`Você fez ${E[5]|0} abates`,cfg.tex<=1||ajuste.nivel>1);if(end>10)podio.mostra(rank)}
  else {end=0;podio.some();const txt=String(ph==1?Math.ceil(tm):E[4]<=0?'Você quebrou!':caido[0]?'Caído! Um jogador precisa ficar perto por 5 s':''),el=$('mid');if(el.textContent!==txt)el.textContent=txt}
  }
  vm.visible=E[4]>0&&!caido[0]&&lente<.98&&!atras&&!X.voando;
  {$('x').classList.toggle('mirando',aim>.5);$('x').style.opacity=caido[0]?0:1-lente}
  if(ph!==3)pulou=false;
  const cena=vitoria(dt,ph===3&&!pulou,cam,()=>{const l=[0,...vivos].map(i=>({i,abates:E[i*8+5]})).sort((a,b)=>b.abates-a.abates).slice(0,3).map((r,n)=>({...r,lugar:n+1,nome:name(r.i),e:[...E.subarray(r.i*8,r.i*8+8)],o:r.i===0?eu:avatares[slots[r.i]],arma:r.i===0?qual:armaDe(r.i)}));for(const w of l){w.e[4]=100;w.e[7]=0}return l.reverse()},camera3?.parede);
- if(cena){vm.visible=false;rotulos.esconde();podio.some();}
- for(const id of['hud','top','mid','x'])$(id).style.visibility=cena?'hidden':'';
+ if(cena){vm.visible=false;rotulos.esconde();}
+ for(const id of['hud','top','mid','x'])$(id).style.visibility=cena||ph===3?'hidden':'';
  if(cena){janela.x=janela.y=1;visiveis(R,cam)}seguirSol(E[0],camY,E[2]);desenha()};
 const pontos=()=>play?[0,1,2,3,4,5,6,7].filter(i=>!i||!jogador(slots[i])?.fora).map(i=>({x:ents[i*8],z:ents[i*8+2],k:ents[i*8+5],vivo:ents[i*8+4]>0,cor:i?'#ff4a3d':'#78aefc',nome:i?jogador(slots[i])?.nome??NPCS[slots[i]]:nick||'Você'})):[];
 montarMenu({API,apiEsc,pontos,jogando:()=>play,pronto:()=>loaded,
