@@ -1,6 +1,6 @@
 // câmera em 3ª pessoa: não atravessa parede e a mira continua no ponto onde o tiro pega
 import * as THREE from 'three';
-const CEL=2,N=80,DIST=1.6,LADO=.55,CIMA=.28;
+const CEL=2,N=80,DIST=1.6,LADO=.4,CIMA=.28;
 const celula=x=>Math.max(0,Math.min(N-1,Math.floor((x+80)/CEL)));
 // tris: os mesmos triângulos do mapa que o motor usa (9 números por triângulo)
 export function criarTerceira(tris,total){
@@ -17,16 +17,21 @@ export function criarTerceira(tris,total){
   return melhor}
  const olho=new THREE.Vector3(),frente=new THREE.Vector3(),direita=new THREE.Vector3(),desvio=new THREE.Vector3(),alvo=new THREE.Vector3(),v=new THREE.Vector3();
  // cam já está no olho do jogador; perto vai de 1 (atrás) a 0 (no olho). Devolve a distância final da câmera
+ let mira=12,folga=0,antes=0;
  const seguir=(cam,E,yaw,pitch,kick,perto)=>{
+  const agora=performance.now(),dt=Math.min(.1,(agora-antes)/1000),novo=agora-antes>250;antes=agora;
   olho.set(E[0],E[1]+.8,E[2]);frente.set(-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));
   // ponto onde o tiro pega: parede ou inimigo (mesma conta do motor)
   let longe=parede(olho,frente,60);
   for(let j=1;j<8;j++){if(E[j*8+4]<=0)continue;for(const h of[.225,.475,.75]){v.set(E[j*8],E[j*8+1]+h,E[j*8+2]).sub(olho);const t=v.dot(frente);if(t>0&&t<longe&&v.addScaledVector(frente,-t).lengthSq()<.03)longe=t}}
-  alvo.copy(olho).addScaledVector(frente,Math.max(longe,.6));
+  mira=novo?Math.max(longe,5):mira+(Math.max(longe,5)-mira)*(1-Math.exp(-dt*6));
+  alvo.copy(olho).addScaledVector(frente,mira);
   direita.set(Math.cos(yaw),0,-Math.sin(yaw));
   desvio.copy(frente).multiplyScalar(-DIST).addScaledVector(direita,LADO);desvio.y+=CIMA;desvio.multiplyScalar(perto);
   const len=desvio.length();if(len<1e-4)return 0;desvio.divideScalar(len);
-  const livre=Math.max(0,Math.min(len,parede(olho,desvio,len+.15)-.15));
+  const cabe=Math.max(0,Math.min(len,parede(olho,desvio,len+.15)-.15));
+  folga=novo?cabe:folga+(cabe-folga)*(1-Math.exp(-dt*(cabe<folga?28:4)));
+  const livre=Math.min(len,folga);
   cam.position.copy(olho).addScaledVector(desvio,livre);cam.lookAt(alvo);cam.rotateX(kick);
   return livre};
  seguir.parede=parede;return seguir}
