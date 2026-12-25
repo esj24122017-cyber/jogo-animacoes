@@ -36,6 +36,7 @@ import {criarLuz} from './luz.js';
 import {criarCapa} from './capa.js';
 import {criarFogo} from './fogo.js';
 import {criarCeu} from './ceu.js';
+import {criarBarris} from './barris.js';
 
 const visiveis=P.f('Corte de oclusão',visiveis_),porSombra=P.f('Sombras dos personagens',porSombra_);
 let seguro=false;try{seguro=sessionStorage.getItem('carregando')==='1';sessionStorage.setItem('carregando','1')}catch{}
@@ -69,7 +70,7 @@ const simW=P.f('Motor: simulação',(...a)=>W.sim(...a)),stepW=P.f('Motor: passo
 const F=(p,l)=>new Float32Array(W.memory.buffer,p,l);
 // a memória do motor é fixa: as visões são criadas uma vez só
 const ents=F(W.ents(),64),game=F(W.game(),8),linhas=Array.from({length:8},(_,i)=>ents.subarray(i*8,i*8+8));
-let mapa3d,mundo=null,luz=null,assado=null;
+let barris=null,mapa3d,mundo=null,luz=null,assado=null;
 try{MeshoptDecoder.useWorkers(Math.max(1,Math.min(4,(navigator.hardwareConcurrency||4)-1)))}catch{}
 const texs=[],gl=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);const andamento=etapa;const lidos=new Map();gl.loadAsync=url=>lidos.get(url)??lidos.set(url,baixa(url).then(d=>gl.parseAsync(d,'modelos/'))).get(url);let ready=false,queued=false,mixer,acts={},box;
 const loading=(async()=>{
@@ -77,7 +78,7 @@ const loading=(async()=>{
   if(!n){n=new THREE.MeshLambertMaterial({name:m.name,map:m.map,color:m.color,side:m.side,alphaTest:m.alphaTest,transparent:m.transparent,opacity:m.opacity,vertexColors:m.vertexColors,normalMap:movel?null:m.normalMap,emissive:m.emissive,emissiveMap:m.emissiveMap,aoMap:m.aoMap});if(m.map)n.colorNode=luz.cor(corComClarao);troca.set(m,n)}o.material=n});map.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true;o.matrixAutoUpdate=false;o.matrixWorldAutoUpdate=false});
  const T=F(W.tris(),2600000),v=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()],e=new THREE.Triangle();let n=0;
  map.traverse(o=>{if(!o.isMesh)return;const p=o.geometry.attributes.position,I=o.geometry.index,N=I?I.count:p.count;for(let i=0;i<N&&n<2599990;i+=3){v.forEach((q,j)=>q.fromBufferAttribute(p,I?I.getX(i+j):i+j).applyMatrix4(o.matrixWorld));if(e.set(...v).getArea()<.0004)continue;for(const q of v){T[n++]=q.x;T[n++]=q.y;T[n++]=q.z}}});
- W.load(n);assado=luz.assar(T,n,aviso);camera3=criarTerceira(T,n);reforco=criarBots(camera3.parede);HUD.mapa(T,n);fisica=criarFisica(scene,camera3.parede);usarChao(camera3.parede);fisica.passo=P.f('Física dos corpos',fisica.passo);mapa3d=map;criarMundo(gl,scene,camera3.parede,ARMAS,pegar).then(m=>mundo=m,e=>console.error(e));
+ W.load(n);assado=luz.assar(T,n,aviso);camera3=criarTerceira(T,n);barris=criarBarris(scene,camera3.parede,p=>{explosao.boom(p,2.4);grito('KABUM!');explodir(p,0);trauma=Math.min(1,trauma+Math.max(0,1-p.distanceTo(cam.position)/14))});reforco=criarBots(camera3.parede);HUD.mapa(T,n);fisica=criarFisica(scene,camera3.parede);usarChao(camera3.parede);fisica.passo=P.f('Física dos corpos',fisica.passo);mapa3d=map;criarMundo(gl,scene,camera3.parede,ARMAS,pegar).then(m=>mundo=m,e=>console.error(e));
  otimizar(map);box=true;await assado;
 })();
 const vm=new THREE.Group();cam.add(vm);scene.add(cam);let armas=[],qual=0,A=null,flashO=0;
@@ -274,7 +275,7 @@ function ajudaMira(dt){const E=ents;autoTiro=0;if(!camera3)return;let alvo=null,
  if(!alvo)return;const k=Math.min(1,dt*(aim>.5?9:5));yaw+=alvo.dy*k;pitch+=alvo.dp*k;
  if(Math.abs(alvo.dy)<Math.atan(.16/alvo.h)&&Math.abs(alvo.dp)<Math.atan(.3/alvo.h))autoTiro=1}
 const livre=(de,x,y,z,d)=>!camera3||camera3.parede(de,rumo.set(x,y,z).divideScalar(d),d)>=d-.1;
-function explodir(p,dono){const E=ents,alvos=[];for(let j=0;j<8;j++){const b=j*8;if(j===dono||E[b+4]<=0)continue;const x=E[b]-p.x,y=E[b+1]+.45-p.y,z=E[b+2]-p.z,d=Math.hypot(x,y,z)||.01;if(d<3&&livre(p,x,y,z,d))alvos.push({d,j,x,z})}
+function explodir(p,dono){const E=ents,alvos=[];barris?.sacudir(p);for(let j=0;j<8;j++){const b=j*8;if(j===dono||E[b+4]<=0)continue;const x=E[b]-p.x,y=E[b+1]+.45-p.y,z=E[b+2]-p.z,d=Math.hypot(x,y,z)||.01;if(d<3&&livre(p,x,y,z,d))alvos.push({d,j,x,z})}
  const ids=[];for(const{d,j,x,z}of alvos.sort((a,b)=>a.d-b.d).slice(0,3)){const l=Math.hypot(x,z)||1,dano=Math.min(100,Math.round(125*(1-d/3.3))),id=slots[j];ids.push(id);
   if(dono)tirosNpc.push([slots[dono],id,dano]);else hits.push([id,dano,1]);dirT[j]=[x/l,z/l];altT[j]=.4;forcaM[j]=3.4;
   if(d<2&&(!j||npcs>>j&1)){EMP[j][0]+=x/l*3;EMP[j][1]+=z/l*3;if(!caido[j]){caido[j]=.001;preso[j]=[E[j*8],E[j*8+2]]}}}
@@ -386,7 +387,7 @@ let falhas=0,banco=null;const laco=t=>{if(banco?.quadro(t))return;if(!quadro(t,!
   eu.g.visible=atras&&recuo>.35&&!chao;eu.s.visible=false;
   if(atras&&!morto)porSombra(eu.s,meu%3,E);
   eu.g.position.set(E[0],E[1]+(morto?.1:0),E[2]);eu.g.rotation.set(morto?1.55:0,yaw,0,'YXZ');eu.andar(morto?null:[E[0],E[1],E[2],yaw]);eu.anima(dt,qual,movendo,shot||tiroT>.3?1:0,rl>0?1:0);if(eu.g.visible)capa.passo(dt,eu.g,E[1]);else capa.esconde()}
- fogo.passo(dt);ceuVivo(t);
+ fogo.passo(dt);barris?.passo(dt);ceuVivo(t);
  {const vivos_=[];for(let i=0;i<8;i++){const l=i?linhas[i]:E;if(l[4]>0)vivos_.push(l)}
   fisica?.arrastar((keys.KeyE|arrasta)&&E[4]>0,E[0],E[1],E[2],yaw);fisica?.passo(dt,vivos_,aparece);mundo?.passo(dt,E);if(A)A.vm.rotation.x=Math.max(0,-.55-pitch)*.35;quedas()}
  // morte em 1ª pessoa: a visão cai junto com a cabeça
@@ -397,6 +398,7 @@ let falhas=0,banco=null;const laco=t=>{if(banco?.quadro(t))return;if(!quadro(t,!
  capsulas?.passo(dt,w=>S.toca(w===1?'cartucho':S.sorteia('capsula',2),.35,w===2?.8:.92+Math.random()*.16),aparece);if(shot&&!atras&&lente<.5)capsulas?.solta(cam,E[1]+.008,ARMAS[qual].c);
  if(A){
  if(shot){tiros++;A.tf=0;S.tiro(ARMAS[qual].voz);
+  {const cp=Math.cos(pitch);barris?.tiro(new THREE.Vector3(E[0],E[1]+.8,E[2]),new THREE.Vector3(-Math.sin(yaw)*cp,Math.sin(pitch),-Math.cos(yaw)*cp))}
   if(ARMAS[qual].raio&&camera3){const cp=Math.cos(pitch),de=new THREE.Vector3(E[0],E[1]+.75,E[2]),r=new THREE.Vector3(-Math.sin(yaw)*cp,Math.sin(pitch),-Math.cos(yaw)*cp);let d=Math.min(30,camera3.parede(de,r,30));if(hit)d=Math.min(d,Math.hypot(E[hit*8]-E[0],E[hit*8+2]-E[2]));const p=de.addScaledVector(r,Math.max(.3,d-.1));explodir(p,0);AR.boom(p)}if(!hit){S.toca('parede',.2,.9+Math.random()*.2,.08);if(Math.random()<.2)S.toca('zunido',.15,1.2,.1)}
   // o que cai no chão depois do tiro
   if(ARMAS[qual].low==='SNIPER1')S.toca('ferrolho',.6,1,.35)}if(rl>0&&!wasReload){S.toca('pente',.5,1,ARMAS[qual].rec*.3);const n=['rec_pistola','rec_saiga','rec_sniper'][ARMAS[qual].c];S.toca(n,.8,Math.max(.75,Math.min(1.25,S.duracao(n)/ARMAS[qual].rec)))}wasReload=rl>0;

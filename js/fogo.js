@@ -1,19 +1,20 @@
-// fogo cartoon que fica 15 s no lugar da explosão
+// fogo que continua a própria explosão: as mesmas bolas cartoon, subindo sem parar por 15 s
 import * as THREE from 'three';
-const TEMPO=15,cone=new THREE.ConeGeometry(1,1,7);cone.translate(0,.5,0);
-const bola=new THREE.IcosahedronGeometry(1,0),disco=new THREE.CircleGeometry(.55,20);disco.rotateX(-Math.PI/2);
-const mat=(color,opacity=1)=>new THREE.MeshBasicMaterial({color,opacity,transparent:opacity<1,depthWrite:opacity===1});
-const M=[mat(0xe8300c),mat(0xff8a00),mat(0xffe13a)];
+const TEMPO=15,geo=new THREE.IcosahedronGeometry(1,1),disco=new THREE.CircleGeometry(1,24);disco.rotateX(-Math.PI/2);
+const mat=(color,o={})=>new THREE.MeshBasicMaterial({color,...o});
+const PRETO=mat(0x0d0a09),CONTORNO=mat(0x0d0a09,{side:THREE.BackSide}),CORES=[mat(0xe8430c),mat(0xff7a00),mat(0xffd21f)],CHAO=mat(0x0d0a09,{transparent:true,opacity:.55,depthWrite:false});
+// [quantidade, espalhamento, altura, tamanho, ciclos por segundo]
+const CAMADA=[[9,.34,.5,.16,1.1],[7,.22,.42,.13,1.4],[5,.1,.3,.1,1.8]];
 export function criarFogo(scene){
- const usos=Array.from({length:6},()=>{const g=new THREE.Group(),linguas=[],fumaca=[];
-  const chamusco=new THREE.Mesh(disco,mat(0x0d0a09,.55));chamusco.position.y=.015;g.add(chamusco);
-  for(let i=0;i<14;i++){const n=i<7?0:i<11?1:2,m=new THREE.Mesh(cone,M[n]),a=i*2.4,r=[.3,.18,.07][n]*(.5+Math.random()*.6);m.position.set(Math.cos(a)*r,0,Math.sin(a)*r);g.add(m);linguas.push({m,n,f:Math.random()*9})}
-  for(let i=0;i<5;i++){const m=new THREE.Mesh(bola,mat(0x2a2624,.35));g.add(m);fumaca.push(m)}
-  g.visible=false;scene.add(g);return{g,linguas,fumaca,t:TEMPO}});
+ const usos=Array.from({length:8},()=>{const g=new THREE.Group(),p=[];
+  const ch=new THREE.Mesh(disco,CHAO);ch.position.y=.015;ch.scale.setScalar(.55);g.add(ch);
+  CAMADA.forEach(([n,r,h,tam,vel],c)=>{for(let i=0;i<n;i++){const m=new THREE.Mesh(geo,CORES[c]),b=new THREE.Mesh(geo,CONTORNO);b.scale.setScalar(1.13);if(c===0)m.add(b);g.add(m);p.push({m,r:r*Math.sqrt((i+.5)/n),a:i*2.4+c,h,tam,vel,f:i/n})}});
+  for(let i=0;i<6;i++){const m=new THREE.Mesh(geo,PRETO);g.add(m);p.push({m,r:.12,a:i*2.1,h:1.4,tam:.11,vel:.45,f:i/6,fumo:1})}
+  g.visible=false;scene.add(g);return{g,p,t:TEMPO,e:1}});
  let prox=0;
- return{acender(x,y,z){const u=usos[prox++%usos.length];u.t=0;u.g.position.set(x,y,z);u.g.visible=true},
+ return{acender(x,y,z,e=1){const u=usos[prox++%usos.length];u.t=0;u.e=e;u.g.position.set(x,y,z);u.g.scale.setScalar(e);u.g.visible=true},
   limpar(){for(const u of usos)u.g.visible=false},
   passo(dt){for(const u of usos){if(!u.g.visible)continue;u.t+=dt;if(u.t>TEMPO){u.g.visible=false;continue}
-   const k=Math.min(1,u.t*3)*Math.min(1,(TEMPO-u.t)/2.5);
-   for(const{m,n,f}of u.linguas){const s=Math.sin(u.t*9+f),h=[.34,.28,.2][n]*(1+.35*s+.2*Math.sin(u.t*17+f*2))*k,l=[.11,.085,.055][n]*(1-.1*s)*k;m.scale.set(l+1e-4,h+1e-4,l+1e-4);m.rotation.z=Math.sin(u.t*5+f)*.16}
-   u.fumaca.forEach((m,i)=>{const v=(u.t*.45+i/5)%1;m.position.set(Math.sin(i*2+u.t)*.08+v*.12,.3+v*.85,Math.cos(i*3+u.t)*.08);m.scale.setScalar(Math.max(1e-4,(.035+v*.085)*k*(1-v*v)))})}}}}
+   const forca=Math.min(1,.4+u.t)*Math.min(1,(TEMPO-u.t)/3);
+   for(const q of u.p){const v=(u.t*q.vel+q.f)%1,r=q.r*(1-v*.6),s=q.tam*forca*Math.sin(Math.PI*Math.min(1,v*.85+.12))*(q.fumo?v:1);
+    q.m.position.set(Math.cos(q.a)*r+(q.fumo?v*.25:0),.06+v*q.h*(q.fumo?1:forca),Math.sin(q.a)*r);q.m.scale.setScalar(Math.max(1e-4,s));q.m.rotation.y=u.t*2+q.a}}}}}

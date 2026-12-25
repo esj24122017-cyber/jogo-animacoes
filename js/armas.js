@@ -79,7 +79,7 @@ export async function base(gl,n){const s=(await gl.loadAsync(`modelos/${n}.glb`)
  const g=new THREE.Group();g.add(s);g.scale.setScalar(k);g.position.set(-c.x*k,-b.min.y*k,-c.z*k);const h=new THREE.Group();h.add(g);return h}
 export const NOMES=['Poe','Finn','Rey'];
 // onde a mão direita segura cada arma, no espaço do personagem (1,75 m, olhando para -Z)
-const PEGADA=[[.07,1.35,-.4],[.14,1.23,-.27],[.14,1.26,-.26]];
+const PEGADA=[[.12,1.35,-.48],[.22,1.24,-.42],[.22,1.27,-.41]];
 // trajetória das mãos para os personagens em 3ª pessoa: [direita (relativa ao punho), esquerda]
 export function maos(A){
  const L=A.apoio.clone().sub(A.grip).toArray(),P=Math.PI*2,sino=(t,a,b,c,d)=>THREE.MathUtils.smoothstep(t,a,b)*(1-THREE.MathUtils.smoothstep(t,c,d));
@@ -105,7 +105,7 @@ function gravar(g,O,rest,w,M,centro){
  for(const k of['parado','andar','correr','fogo','recarga']){const{dur,f}=M[k],T=[],Q=bones.map(()=>[]),G=[];
   f.forEach(([r,l],n)=>{T.push(dur*n/(f.length-1));bones.forEach((o,i)=>o.quaternion.copy(r0[i]));
    const tr=r.clone().sub(M.base).add(grip),tl=l.clone().sub(M.base).add(grip);
-   [tl,tr].forEach((alvo,i)=>{alcancar(O.braco[i],O.ante[i],O.mao[i],alvo.clone().add(v().fromArray(PEGA[i].pos)),v().set(i?1.3:-1.1,-.8,.1));pegar(O.mao[i],i)});
+   [tl,tr].forEach((alvo,i)=>{alcancar(O.braco[i],O.ante[i],O.mao[i],alvo.clone().add(v().fromArray(PEGA[i].pos)),v().set(i?2:-1.7,-.55,.25));pegar(O.mao[i],i)});
    bones.forEach((o,i)=>o.quaternion.toArray(Q[i],n*4));
    tr.add(centro).sub(M.base).toArray(G,n*3)});
   clips[k]=new THREE.AnimationClip(k,dur,[...bones.map((o,i)=>new THREE.QuaternionKeyframeTrack(o.name+'.quaternion',T,Q[i])),new THREE.VectorKeyframeTrack('arma'+w+'.position',T,G)])}
