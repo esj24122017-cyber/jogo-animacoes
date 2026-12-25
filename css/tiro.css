@@ -66,3 +66,11 @@ body.vendo #menu{visibility:hidden}
 #vitrine button{min-height:44px;padding:8px 14px;background:#0d0a09cc;color:#fff;border:2px solid #ff7a00;border-radius:8px;font:700 15px system-ui,sans-serif}
 #vitrine nav,#vitrine h2{position:relative!important;inset:auto!important;transform:none!important;width:auto!important;height:auto!important;flex:none;flex-direction:row!important}
 #vitrine button{position:static!important;transform:none!important;margin:0!important;width:auto!important;height:auto!important;flex:none}
+
+/* mira discreta, uma por arma */
+#x i{height:5px;width:1.5px;left:-.75px;opacity:.8}#x i:nth-child(n+3){width:5px;height:1.5px;top:-.75px;left:auto}#x i:nth-child(3){right:var(--g)}#x i:nth-child(4){left:var(--g)}
+#x::after{width:2px;height:2px;left:-1px;top:-1px;background:#fff}
+#x[data-w="0"] i{height:3px}#x[data-w="0"] i:nth-child(n+3){width:3px;height:1.5px}
+#x[data-w="1"] i,#x[data-w="2"] i,#x[data-w="7"] i,#x[data-w="8"] i{display:none}
+#x[data-w="1"]::before,#x[data-w="7"]::before,#x[data-w="8"]::before{border-color:#fff7;border-style:dashed}
+#x[data-w="3"] i:nth-child(1),#x[data-w="5"] i:nth-child(1){display:none}

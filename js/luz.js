@@ -19,7 +19,8 @@ export function criarLuz(scene,sol,sombrasVivas,movel,seguro){
   const ao=mix(float(1),v.x.mul(.5).add(.5),forcaAO.mul(pronto));
   const frente=max(dot(n,vec3(SOL.x,SOL.y,SOL.z)),0);
   // sol, sombra e céu vêm só do bake: iguais em qualquer distância
-  let banho=mix(vec3(.62,.68,.82),vec3(1.14,1.08,.98),v.y).add(vec3(.3,.19,.05).mul(v.y.mul(frente)));
+  const aceso=v.y.mul(smoothstep(float(0),float(.2),frente));
+  let banho=mix(vec3(.36,.4,.56),vec3(1.32,1.2,1),aceso);
   banho=banho.mul(v.z.mul(.18).add(.88));
   banho=mix(vec3(1),banho,pronto).mul(ao);
   return banho}
