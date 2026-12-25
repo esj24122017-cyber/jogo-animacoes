@@ -22,3 +22,14 @@ export function vestir(modelo,v){tingir(modelo,v);const tipo=ESTILOS[separar(v).
  modelo.updateMatrixWorld(true);let cab;modelo.traverse(o=>{if(!cab&&o.isBone&&/head/i.test(o.name))cab=o});if(!cab)return;
  const p=cab.getWorldPosition(new THREE.Vector3()),topo=new THREE.Box3().setFromObject(modelo,true).max.y,r=Math.max(.11,Math.min(.24,(topo-p.y)*.52));
  const g=new THREE.Group();FAZ[tipo](g,r);g.position.set(p.x,p.y+r*.8,p.z);modelo.add(g);modelo.updateMatrixWorld(true);cab.attach(g)}
+
+// tom de pele e cor da roupa do seu personagem
+const PELES=[['Original',null],['Clara',0xf1c9a5],['Morena clara',0xd89c70],['Morena',0xa86b43],['Escura',0x6b3f26],['Retinta',0x3b2216]];
+const CORES=[['Do estilo',null],['Vermelho',0xc81e2c],['Azul',0x1f4fd8],['Verde',0x1f8a4c],['Preto',0x1a1a1f],['Branco',0xe8e8ee],['Roxo',0x6b2fb3],['Amarelo',0xe8b400]];
+const ler=k=>{try{return +localStorage.getItem(k)||0}catch{return 0}};
+let meuObj=null,meuV=0;
+export function aparencia(obj,v){meuObj=obj;meuV=v;tingir(obj,v);const p=PELES[ler('pele')]?.[1],c=CORES[ler('roupa')]?.[1];
+ obj.traverse(o=>{if(!o.isSkinnedMesh)return;const n=o.userData.mat.name;if(p!=null&&['Material.013','Material','Material.007'].includes(n))o.material.color.set(p);if(c!=null&&PAPEL[n]===0)o.material.color.set(c)})}
+for(const[k,nome,lista]of[['pele','Tom de pele',PELES],['roupa','Cor da roupa',CORES]]){
+ document.querySelector('.painel.op')?.insertAdjacentHTML('beforeend',`<label>${nome}<select id="${k}">${lista.map((x,i)=>`<option value="${i}">${x[0]}</option>`).join('')}</select></label>`);
+ const e=document.getElementById(k);if(e){e.value=ler(k);e.onchange=()=>{try{localStorage.setItem(k,e.value)}catch{}if(meuObj)aparencia(meuObj,meuV)}}}

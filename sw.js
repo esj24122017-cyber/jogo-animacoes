@@ -1,11 +1,11 @@
 // tudo fica no aparelho; o servidor só é consultado para o que falta ou pelo botão Atualizar
-const NOME='arena-v17',CDN='https://cdn.jsdelivr.net/npm/',T=CDN+'three@0.170.0/';
+const NOME='arena-v18',CDN='https://cdn.jsdelivr.net/npm/',T=CDN+'three@0.170.0/';
 const EXTRAS=[T+'build/three.webgpu.js',T+'examples/jsm/loaders/GLTFLoader.js',T+'examples/jsm/utils/BufferGeometryUtils.js',T+'examples/jsm/utils/SkeletonUtils.js',T+'examples/jsm/libs/meshopt_decoder.module.js',CDN+'peerjs@1.5.4/+esm'];
 const base=p=>new URL(p,registration.scope).href;
 self.oninstall=()=>self.skipWaiting();
 self.onactivate=e=>e.waitUntil(caches.keys().then(l=>Promise.all(l.filter(n=>n.startsWith('arena')&&n!==NOME).map(n=>caches.delete(n)))).then(()=>clients.claim()));
 async function responder(req){const c=await caches.open(NOME),salvo=await c.match(req,{ignoreSearch:true,ignoreVary:true});if(salvo)return salvo;
- const r=await fetch(req);if(r.status===200)c.put(req,r.clone()).catch(()=>{});return r}
+ let r;try{r=await fetch(req)}catch{return (req.mode==='navigate'&&await c.match(base('index.html')))||Response.error()}if(r.status===200)c.put(req,r.clone()).catch(()=>{});return r}
 self.onfetch=e=>{const r=e.request,u=new URL(r.url);if(r.method==='GET'&&!u.pathname.endsWith('arquivos.json')&&(u.origin===location.origin||u.host==='cdn.jsdelivr.net'))e.respondWith(responder(r))};
 const resumo=async r=>[...new Uint8Array(await crypto.subtle.digest('SHA-1',await r.arrayBuffer()))].slice(0,6).map(b=>b.toString(16).padStart(2,'0')).join('');
 const lista=()=>fetch(base('arquivos.json'),{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('sem lista');return r});

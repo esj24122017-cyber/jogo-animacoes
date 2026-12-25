@@ -21,6 +21,7 @@ export function criarPernas(g,coxas){
   if(vel<9)ritmo+=(vel-ritmo)*Math.min(1,dt*7);
   amp+=((ritmo>.15?Math.min(1,ritmo/1.5):0)-amp)*Math.min(1,dt*8);
   if(amp>.01)fase=(fase+ritmo*dt/(passo*(2.4+corre)*(1-.3*Math.abs(dx))))%1;
+  const meia=Math.floor(fase*2);if(meia!==andar.meia){andar.meia=meia;if(amp>.35&&Math.abs(vy)<1)andar.n=(andar.n||0)+1}
   const ar=Math.abs(vy)>1;solto=ar?.16:Math.max(0,solto-dt);const voa=solto>0,troca=Math.min(1,dt*10);sobeW+=((voa&&vy>-.4?1:0)-sobeW)*troca;caiW+=((voa&&vy<=-.4?1:0)-caiW)*troca;acel+=(Math.max(-6,Math.min(6,(ritmo-antR)/dt))-acel)*Math.min(1,dt*5);antR=ritmo;const freio=Math.max(0,Math.min(1,(-acel-.8)/3.5));corre+=((ritmo>2.5&&Math.abs(dx)<.5?1:0)-corre)*Math.min(1,dt*6);andar.correndo=corre>.5;if(noAr&&!ar)molaV-=Math.min(1.2,queda*.3);noAr=ar;queda=ar?Math.max(0,-vy):0;
   molaV+=(-mola*120-molaV*14)*dt;mola+=molaV*dt;
   const base=e[1];raiz.updateMatrixWorld(true);let desce=0;
