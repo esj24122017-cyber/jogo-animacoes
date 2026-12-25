@@ -53,8 +53,6 @@ export function criarExtras(S){
   vida=hp;
   est($('ev'),'opacity',hp>0&&hp<35?((35-hp)/35*(.55+.25*Math.sin(c.t*.008))).toFixed(2):'0');
   const morto=hp<=0;for(const e of faixas)est(e,'height',morto&&cfg.cine?'9vh':'0');
-  // cena de morte: a câmera procura quem te eliminou
-  if(morto&&cfg.cine&&ph===2){tMorte+=dt;const r=c.linha(matador);if(r&&tMorte>.9){qa.copy(cam.quaternion);cam.lookAt(r[0],r[1]+.6,r[2]);qb.copy(cam.quaternion);cam.quaternion.copy(qa).slerp(qb,Math.min(1,(tMorte-.9)*1.5));cam.updateMatrixWorld();mexeu=true}}
   // retorno: a câmera desce até os olhos, sem atravessar o teto
   if(voo>0&&hp>0){voo=Math.max(0,voo-dt*1.4);const teto=parede?parede(o.copy(cam.position),d.set(0,1,0),4):4,k=voo*voo;cam.position.y+=k*Math.max(0,teto-.15);cam.rotation.set(pitch-k*1.1,yaw,0);cam.updateMatrixWorld();mexeu=true}
   // anel de recarga e avisos de munição

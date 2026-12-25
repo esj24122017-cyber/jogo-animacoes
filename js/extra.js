@@ -89,7 +89,7 @@ const passo=(a,b,x)=>THREE.MathUtils.smoothstep(x,a,b);
 export function animarVm(A,dt,rl){
  A.tf+=dt;A.sobe=Math.max(0,A.sobe-dt*4);
  const t=rl??0,alvo=rl===null?0:passo(0,.18,t)*(1-passo(.78,1,t));A.e+=(alvo-A.e)*Math.min(1,dt*20);
- const c=A.tf<1?Math.min(1,A.tf*45)*Math.exp(-A.tf*(A.c===2?8:17)):0,s=A.sobe*A.sobe;
- A.vm.position.set(0,-.05*A.e-.16*s,(A.c?.055:.04)*c);
- A.vm.rotation.x+=c*(A.c===2?.13:.08)+A.e*.2-s*.5;A.vm.rotation.y=A.e*.12;A.vm.rotation.z=A.e*.45;
+ const m=A.m,c=A.tf<1?Math.min(1,A.tf*45)*Math.exp(-A.tf*m.d):0,s=A.sobe*A.sobe,f=m.f&&rl===null?Math.sin(passo(.3,1.2,A.tf)*Math.PI):0;
+ A.vm.position.set(0,-.05*m.q*A.e-.16*s-.025*f,m.z*c+.02*f);
+ A.vm.rotation.x+=c*m.x+A.e*m.rx-s*.5;A.vm.rotation.y=A.e*m.ry;A.vm.rotation.z=A.e*m.rz+f*.35;
  return rl===null?0:passo(.2,.45,t)*(1-passo(.55,.78,t))}

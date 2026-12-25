@@ -50,3 +50,7 @@
  #hud .muni{top:100px;bottom:auto}#hud .arma{top:142px;bottom:auto}
  #tf{bottom:16px}#tj{bottom:16px}#tr{bottom:calc(24px + var(--b) * 1.4)}#ta{bottom:calc(24px + var(--b))}#tw{bottom:calc(32px + var(--b) * 2.4)}
 }
+
+/* mira por arma */
+#x[data-w="1"]::before,#x[data-w="7"]::before,#x[data-w="8"]::before{content:"";position:absolute;left:calc(-4px - var(--g,4px));top:calc(-4px - var(--g,4px));width:calc(8px + 2*var(--g,4px));height:calc(8px + 2*var(--g,4px));border:1px solid #fffa;border-radius:50%}
+#x[data-w="7"] i,#x[data-w="8"] i{display:none}

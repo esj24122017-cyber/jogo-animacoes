@@ -16,6 +16,13 @@ export const ARMAS=[
 const FORMA={MSR:[.24,.2],MG5:[.66,.36],SNIPER1:[.62,.36,.3],MG1:[.62,.38],MG2:[.72,.34],MG3:[.52,.36],MG4:[.66,.36],GL1:[.55,.25],RPG:[.8,.45,.22]};
 // onde fica a mão direita na tela, por tipo de arma
 const PUNHO=[[.09,-.19,-.36],[.11,-.2,-.3],[.11,-.2,-.28]];
+// z: recuo, x: cano sobe, d: volta, k: coice da câmera, t: tempo para mirar, fov: aproximação, sp: abertura da mira
+// q, rx, ry, rz: pose de recarga; f: ferrolho depois do tiro
+const M=(z,x,d,k,t,fov,sp,q,rx,ry,rz,f=0)=>({z,x,d,k,t,fov,sp,q,rx,ry,rz,f});
+export const JEITO=[
+ M(.035,.12,18,.006,.14,18,4,.6,.45,0,.25),M(.075,.17,11,.016,.22,20,11,1,.15,.25,.55),M(.08,.15,7,.022,.55,25,3,1,.2,.1,.35,1),
+ M(.028,.05,20,.005,.22,28,5,1,.2,.12,.5),M(.036,.065,18,.007,.24,30,5,1.1,.25,-.1,.55),M(.022,.04,24,.004,.16,20,7,.8,.35,.2,.3),
+ M(.05,.1,14,.01,.26,32,4,1,.15,.15,.7),M(.07,.16,8,.018,.3,18,9,1.4,-.45,0,.15),M(.11,.1,6,.03,.4,22,8,2.4,-.6,.3,.2)];
 let pacote;
 export async function arma(gl,a){
  const fonte=(await(pacote??=gl.loadAsync('modelos/armas_mapa.glb'))).scene;fonte.updateMatrixWorld(true);
@@ -27,7 +34,7 @@ export async function arma(gl,a){
  const apoio=grip.clone().add(a.c?new THREE.Vector3(-.03,.01,-Math.min(.28,comp*.42)):new THREE.Vector3(-.04,-.02,-.005));
  const m=new THREE.Mesh(geo,peca.material.clone());m.scale.setScalar(k);m.position.copy(grip).add(centro);m.frustumCulled=false;Object.assign(m.material,{name:'fuzil',metalness:0,roughness:.85});
  const vm=new THREE.Group(),cena=new THREE.Group();cena.add(m);vm.add(cena);
- return{vm,cena,grip,apoio,centro,c:a.c,tf:9,e:0,sobe:0}}
+ return{vm,cena,grip,apoio,centro,c:a.c,m:JEITO[ARMAS.indexOf(a)],tf:9,e:0,sobe:0}}
 // aponta o osso "o" (cujo filho é "f") na direção do ponto alvo, em coordenadas do mundo
 const v=()=>new THREE.Vector3(),q=()=>new THREE.Quaternion();
 function mirar(o,f,dir){o.updateWorldMatrix(true,true);const a=o.getWorldPosition(v()),b=f.getWorldPosition(v());
