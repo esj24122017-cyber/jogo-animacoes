@@ -6,13 +6,15 @@ export const ajuste={nivel:0}; // 0 a 2: sobe quando o aparelho não acompanha
 export const contagem={v:0,t:0,tri:0};
 export const janela={x:1,y:1}; // parte central da tela que aparece (1 = tudo; menor = luneta)
 const CEL=3,ALT=2,REG=12,AREA=.3,LARG=256,PERTO=.05;
-const semCorte=new URLSearchParams(location.search).has('semcorte');
+// desligado: custava mais processador do que poupava na placa neste mapa pequeno. ?corte religa
+const semCorte=!new URLSearchParams(location.search).has('corte');
 const blocos=[],fontes=[];
 let ocl=null,oclCaixa=null;
 const campo=new THREE.Frustum(),mat=new THREE.Matrix4();
 let W=LARG,H=128,prof=new Float32Array(W*H),tmp=new Float32Array(W*H),M=mat.elements;
 
 export function otimizar(map){
+ if(semCorte)return;
  const v=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()],t=new THREE.Triangle(),paredes=[],malhas=[];
  map.traverse(o=>{if(o.isMesh)malhas.push(o)});
  for(const o of malhas){const g=o.geometry,p=g.attributes.position,I=g.index,N=I?I.count:p.count,partes=new Map(),m=o.material;
@@ -80,6 +82,7 @@ function paredes(cam){
 
 // a caixa aparece em algum ponto? Usar depois de visiveis() no mesmo quadro
 export function aparece(c){
+ if(semCorte)return true;
  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9,perto=0;
  for(let k=0;k<8;k++){const x=c[k&1?3:0],y=c[k&2?4:1],z=c[k&4?5:2],w=M[3]*x+M[7]*y+M[11]*z+M[15];
   if(w<PERTO*2)return true;
@@ -93,6 +96,7 @@ export function aparece(c){
 
 const antes=new Float64Array(20).fill(NaN),posC=new THREE.Vector3(),girC=new THREE.Quaternion(),pos=new THREE.Vector3(),gir=new THREE.Quaternion(),esc=new THREE.Vector3();
 export function visiveis(R,cam,tudo){
+ if(semCorte)return;
  cam.updateMatrixWorld();cam.matrixWorld.decompose(pos,gir,esc);
  // só refaz o corte se a câmera andou 2 cm, girou ~0,2° ou a lente mudou (o balanço da respiração não conta)
  let igual=pos.distanceToSquared(posC)<4e-4&&Math.abs(gir.dot(girC))>.999998;

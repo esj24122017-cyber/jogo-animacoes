@@ -19,6 +19,7 @@ import {criarSons}from './sons.js';
 import {criarBots}from './bots.js';
 import './atualiza.js';
 import {quadro,periodo} from './ritmo.js';
+import {iniciarMedidor,medir,marcaDesenho} from './perf.js';
 
 import {baixa,etapa,pronto,falha} from './carrega.js';
 import {criarMundo} from './mundo.js';
@@ -61,7 +62,7 @@ R.toneMapping=THREE.ACESFilmicToneMapping;
 let PMAX=cfg.res/100,escala=PMAX;R.setPixelRatio(escala);R.setSize(innerWidth,innerHeight);document.body.prepend(R.domElement);
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.02,200);cam.rotation.order='YXZ';
 onresize=()=>{R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()};
-const desenha=()=>{if(!document.getElementById('carga')&&!document.getElementById('menu').hidden)return;R.render(scene,cam)};let capsulas=null,mola=0,molaV=0,trauma=0,hpAntes=100;
+const desenha=()=>{if(!document.getElementById('carga')&&!document.getElementById('menu').hidden)return;const i=performance.now();R.render(scene,cam);marcaDesenho(performance.now()-i)};let capsulas=null,mola=0,molaV=0,trauma=0,hpAntes=100;
 const motor=WebAssembly.instantiateStreaming(fetch('motor/engine.wasm?v=8'));
 scene.add(new THREE.HemisphereLight(0xbcd6ff,0x8a735a,1.45));
 
@@ -162,7 +163,7 @@ let camY=0,fov=80,roll=0,bob=0,kick=0,dip=0,turn=0,speed=0,px=0,py=0,pz=0,vyS=0;
 let sens=1,cm=1,incl=1;for(const[i,set]of[['os',v=>sens=v],['oc',v=>cm=v],['oi',v=>incl=v],['ob',v=>R.toneMappingExposure=v],['ot',v=>document.documentElement.style.setProperty('--k',v)]]){try{const v=localStorage.getItem(i==='ob'?'ob3':i);if(v!==null)$(i).value=v}catch{}set(+$(i).value);$(i).oninput=()=>{set(+$(i).value);try{localStorage.setItem(i==='ob'?'ob3':i,$(i).value)}catch{}}}
 {const n=$('nick');n.value=nick;n.oninput=()=>{nick=n.value.trim();try{localStorage.setItem('nick',nick)}catch{}}}
 oncontextmenu=e=>e.preventDefault();
-const aplicar=()=>{PMAX=escala=cfg.res/100;R.setPixelRatio(escala);cam.far=cfg.dist;cam.updateProjectionMatrix();ultra.value=cfg.luz;for(const t of texs)if(t.anisotropy!==cfg.tex){t.anisotropy=cfg.tex;t.needsUpdate=true}};
+let teto=9;const aplicar=()=>{teto=9;PMAX=escala=cfg.res/100;R.setPixelRatio(escala);cam.far=cfg.dist;cam.updateProjectionMatrix();ultra.value=cfg.luz;for(const t of texs)if(t.anisotropy!==cfg.tex){t.anisotropy=cfg.tex;t.needsUpdate=true}};
 // a suavização das bordas só muda recriando o desenhista: recarrega e volta ao mesmo lugar
 const aaInicial=cfg.aa,sombraInicial=cfg.sombra;
 criarOpcoes(cfg,()=>{try{localStorage.setItem('gfx7',JSON.stringify(cfg))}catch{}aplicar();$('recarregar').hidden=cfg.aa===aaInicial&&cfg.sombra===sombraInicial});
@@ -271,8 +272,8 @@ const ritmo=t=>{if(ultimo){soma+=t-ultimo;quadros++}ultimo=t;if(t-shown<1000||!q
  if(!play)return;const alvo=cfg.fps?Math.min(periodo(),cfg.fps===30?33.4:16.7):16.7;
  lentos=ms>alvo*1.15?lentos+1:0;bons=ms<alvo*1.05?bons+1:0;let nova=cfg.auto?escala:PMAX;
  // o detalhe ao longe se ajusta sempre; a resolução só se a opção estiver ligada, e por último
- if(lentos>=3){lentos=0;if(cfg.auto)nova=Math.max(Math.min(.6,PMAX),escala-.15)}
- if(bons>=10){bons=0;if(cfg.auto&&escala<PMAX)nova=Math.min(PMAX,escala+.1);else if(ajuste.nivel)ajuste.nivel--}
+ if(lentos>=3){lentos=0;if(cfg.auto){nova=Math.max(Math.min(.6,PMAX),escala-.15);teto=nova}}
+ if(bons>=10){bons=0;if(cfg.auto&&escala<Math.min(PMAX,teto))nova=Math.min(PMAX,teto,escala+.1);else if(ajuste.nivel)ajuste.nivel--}
  if(nova!==escala){escala=nova;R.setPixelRatio(escala)}};
 let dano=0,tiros=0,acertos=0,gAnt=0;
 
@@ -299,8 +300,9 @@ const explosao=criarExplosao(scene),fogo=criarFogo(scene),capa=criarCapa(scene),
 const boomSom=explosao.boom;explosao.boom=(p,e)=>{boomSom(p,e);S.estouro(p.x,p.z,ents,yaw)};
 const AR=criarArsenal(scene,S,explodir,facada,explosao);
 let cp_=0,cpv=0,cr=0,crv=0,qAnt=0,hpCam=100,tiroT=0,levanta=0,abertura=4,lenteAntes=-1,uh=0,lentos=0,bons=0;
-let falhas=0;const laco=t=>{if(!quadro(t,!play?30:cfg.fps))return;if(!play){zm.hidden=true;rotulos.esconde();podio.some();solto.hidden=true}ritmo(t);const dt=Math.max(.001,Math.min(.05,(t-t0)/1000));t0=t;
- if(!play){janela.x=janela.y=1;vm.visible=false;mira=aim=lente=0;$('luneta').style.visibility='hidden';for(const o of[...avatares,...(eu?[eu]:[])])o.g.visible=false;if(box&&$('carga')){const a=t*.00006;cam.position.set(Math.cos(a)*30,11+Math.sin(a*2)*4,Math.sin(a)*30);cam.lookAt(0,2,0);visiveis(R,cam);desenha()}return}
+// a resolução não volta para um nível que já travou (cada troca recria a tela e engasga)
+let falhas=0;const laco=t=>{if(!quadro(t,!play?30:cfg.fps))return false;if(!play){zm.hidden=true;rotulos.esconde();podio.some();solto.hidden=true}ritmo(t);const dt=Math.max(.001,Math.min(.05,(t-t0)/1000));t0=t;
+ if(!play){janela.x=janela.y=1;vm.visible=false;mira=aim=lente=0;$('luneta').style.visibility='hidden';for(const o of[...avatares,...(eu?[eu]:[])])o.g.visible=false;if(box&&$('carga')){const a=t*.00006;cam.position.set(Math.cos(a)*30,11+Math.sin(a*2)*4,Math.sin(a)*30);cam.lookAt(0,2,0);visiveis(R,cam);desenha()}return false}
  const E=ents,G=game;solto.hidden=touch||!!document.pointerLockElement||!$('menu').hidden;if($('hud').hidden){$('hud').hidden=$('top').hidden=$('mid').hidden=false}
  sincroniza(dt);
  if(srv&&srv.phase){G[0]=srv.phase;G[1]=srv.timer}
@@ -415,7 +417,7 @@ let falhas=0;const laco=t=>{if(!quadro(t,!play?30:cfg.fps))return;if(!play){zm.h
  const vivos=[1,2,3,4,5,6,7].filter(i=>!jogador(slots[i])?.fora);
  FX.passo(dt,A,E[5]|0,ph!==3&&E[4]>0&&!caido[0]&&lente<.98&&!atras&&!X.voando,cfg.tex<=1||ajuste.nivel>1);
  const rival=vivos.reduce((r,i)=>r===null||E[i*8+5]>E[r*8+5]?i:r,null);
- if(t-uh>(movel?100:50)&&(uh=t))HUD.atualizar({t,hp:Math.max(0,E[4]),ammo,qual,rl:rl>0?1-rl/ARMAS[qual].rec:null,yaw,x:E[0],z:E[2],tempo:ph==2?Math.ceil(tm):null,
+ if(t-uh>(movel?160:100)&&(uh=t))HUD.atualizar({t,hp:Math.max(0,E[4]),ammo,qual,rl:rl>0?1-rl/ARMAS[qual].rec:null,yaw,x:E[0],z:E[2],tempo:ph==2?Math.ceil(tm):null,
   eu:E[5],rival:rival===null?null:{nome:name(rival),k:E[rival*8+5]},pos:1+vivos.filter(i=>E[i*8+5]>E[5]).length,total:vivos.length+1,
   inimigos:vivos.filter(i=>E[i*8+4]>0&&E[i*8+7]>.1).map(i=>[E[i*8],E[i*8+2]])});
  if(touch){botoes(E[4]>0&&!caido[0]&&ph==2,ammo<ARMAS[qual].mag&&rl<=0);const off=!(E[4]>0&&fisica?.perto(E[0],E[2]));botaoE.classList.toggle('off',off);if(off)arrasta=0}
@@ -435,7 +437,8 @@ const pontos=()=>play?[0,1,2,3,4,5,6,7].filter(i=>!i||!jogador(slots[i])?.fora).
 montarMenu({API,apiEsc,pontos,jogando:()=>play,pronto:()=>loaded,
  trocarApi:v=>{try{localStorage.setItem('api',v);sessionStorage.removeItem('semgpu')}catch{}guardar();location.reload()},
  perfil:i=>{document.querySelector(`#or [data-k="pre"][data-v="${i}"]`)?.click()}});
-R.setAnimationLoop(t=>{try{laco(t)}catch(e){console.error(e);if(falhas++<3)$('fps').textContent='Erro: '+String(e.message||e).slice(0,120)}});
+iniciarMedidor({R,cfg,API,escala:()=>escala,jogando:()=>play});
+R.setAnimationLoop(t=>{try{const i=performance.now();if(laco(t)!==false)medir(t,performance.now()-i)}catch(e){console.error(e);if(falhas++<3)$('fps').textContent='Erro: '+String(e.message||e).slice(0,120)}});
 // a placa de vídeo caiu: reabre no modo seguro
 R.backend.device?.addEventListener('uncapturederror',e=>{console.error(e.error.message);if(!seguro){try{sessionStorage.setItem('semgpu','1');sessionStorage.removeItem('carregando')}catch{}location.reload()}});
 R.backend.device?.lost.then(i=>{if(i.reason==='destroyed')return;try{sessionStorage.setItem('semgpu','1')}catch{}location.reload()});
