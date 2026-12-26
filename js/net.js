@@ -37,7 +37,7 @@ export function sala(ant){
   const eu=E[p.g],t=now-t0,valendo=t>3&&t<DUR+3;
   const poe=(e,x,y,z,yaw,fire)=>{if([x,y,z,yaw].every(Number.isFinite)){e.pos=[x,y,z];e.yaw=yaw;e.fire=fire?1:0}};
   // quem ainda não recebeu a partida (saindo da sala de espera) não manda posição
-  if(d.match===id){poe(eu,d.x,d.y,d.z,d.yaw,d.fire);eu.wp=d.wp|0;eu.inv=d.inv;eu.rl=d.rl?1:0}
+  if(d.match===id&&!(d.q<p.q)){p.q=d.q;poe(eu,d.x,d.y,d.z,d.yaw,d.fire);eu.wp=d.wp|0;eu.inv=d.inv;eu.rl=d.rl?1:0}
   // explosões (granada, foguete) para todos verem
   if(valendo&&d.match===id)for(const b of(d.booms||[]).slice(0,4))if(Array.isArray(b)&&b.length===4&&b.every(Number.isFinite)){booms.push({n:++nBoom,g:p.g,b});if(booms.length>12)booms.shift()}
   if(valendo&&d.queda>0&&eu.hp>0){eu.hit=now;eu.hp-=Math.min(100,+d.queda||0);if(eu.hp<=0){eu.hp=0;eu.dead=now+3;eu.deaths++;F.push({n:++seq,k:p.g,v:p.g,w:eu.wp});if(F.length>5)F.shift()}}
@@ -88,6 +88,11 @@ const relogio=(ms,f)=>{const u=URL.createObjectURL(new Blob([`setInterval(()=>po
 // conectar({estado, snapshot, status, tique}): joga na hora e procura a sala; refaz sozinho se cair
 export function conectar(cb){
  let local=null,peer=null,conn=null,ultimo=null,recebido=0,procurando=false,proxima=0,antes=performance.now();
+ let nq=0,ultimoEc=0,fim=0,melhor=0,chave='';
+ // cronômetro igual ao do host: desconta a viagem na rede e conta no relógio local
+ function acerta(d){if(d.ec==null)return;const now=performance.now(),ida=(now-d.ec)/2,k=d.match+'/'+d.phase+'/'+(d.lobby?.etapa??''),alvo=now+(d.phase?d.timer:d.lobby.resta)*1000-ida;
+  if(k!==chave||ida<=melhor||Math.abs(alvo-fim)>400){chave=k;fim=alvo;melhor=ida}else melhor+=.5;
+  const r=Math.max(0,(fim-now)/1000);if(d.phase)d.timer=r;else d.lobby.resta=r}
  const larga=()=>{const p=peer;peer=conn=null;p?.destroy()};
  // sem rede (ou enquanto procura) a partida roda aqui, continuando do último estado visto
  const assume=()=>{larga();local??=sala(ultimo)};
@@ -100,12 +105,12 @@ export function conectar(cb){
    let p=null;try{p=await abrir(Peer,SALA)}catch(e){if(e.type!=='unavailable-id')throw e}
    if(p){// sou o host
     peer=p;local??=sala(ultimo);const s=local;
-    p.on('connection',c=>{c.on('data',d=>{if(peer!==p||!d||!c.open||c.dataChannel?.bufferedAmount>65536)return;c.send(s.sync(d,c.peer))});c.on('close',()=>s.sair(c.peer))});
+    p.on('connection',c=>{c.on('data',d=>{if(peer!==p||!d||!c.open||c.dataChannel?.bufferedAmount>16384)return;c.send({...s.sync(d,c.peer),ec:d.ts})});c.on('close',()=>s.sair(c.peer))});
     p.on('disconnected',()=>{if(peer===p&&!p.destroyed)p.reconnect()});cb.status('online')}
-   else{p=await abrir(Peer);const c=p.connect(SALA,{reliable:true,serialization:'json'});
+   else{p=await abrir(Peer);const c=p.connect(SALA,{reliable:false,serialization:'json'});
     await new Promise((ok,no)=>{const t=setTimeout(()=>{p.destroy();no(Error('não conectou ao host'))},6000);c.once('open',()=>{clearTimeout(t);ok()})});
-    peer=p;conn=c;local=null;recebido=performance.now();
-    c.on('data',d=>{if(conn!==c)return;recebido=performance.now();entrega(d)});
+    peer=p;conn=c;local=null;recebido=performance.now();ultimoEc=0;chave='';
+    c.on('data',d=>{if(conn!==c)return;recebido=performance.now();if(d.full)return entrega(d);if(d.ec<ultimoEc)return;ultimoEc=d.ec??0;acerta(d);entrega(d)});
     c.on('close',()=>{if(conn===c){assume();proxima=performance.now()+300+Math.random()*900}});cb.status('online')}}
   catch(e){console.warn(e);assume();cb.status('Sem conexão: jogando com NPCs, tentando conectar…');proxima=performance.now()+4000+Math.random()*4000}
   procurando=false}
@@ -116,7 +121,7 @@ export function conectar(cb){
   if(!peer&&!procurando&&now>=proxima)procurar();
   cb.tique(dt);
   if(local)entrega(local.sync(cb.estado(),'host'));
-  else if(conn?.open&&!(conn.dataChannel?.bufferedAmount>65536))conn.send(cb.estado())};
+  else if(conn?.open&&!(conn.dataChannel?.bufferedAmount>16384))conn.send({...cb.estado(),ts:now,q:++nq})};
  addEventListener('pagehide',()=>larga()); // fechou o app: libera a sala na hora
  addEventListener('pageshow',e=>{if(e.persisted){local=null;proxima=0}});
  relogio(50,tique);

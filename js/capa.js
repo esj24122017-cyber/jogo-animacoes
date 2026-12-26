@@ -15,9 +15,13 @@ export function criarCapa(cena){
  const rep=new Float32Array(lig.length/3);
  let dono=null,ossos,larg=0,resto=0,tempo=0,pronta=false;
  const eo=V(),di=V(),pesc=V(),qd=V(),ant=V(),lado=V(),tras=V(),jl=V(),jr=V(),o=V();
+ let prof=0;
+ function medir(dn){let m=0;const v=V();dn.traverse(x=>{if(!x.isSkinnedMesh)return;const p=x.geometry.attributes.position;
+   for(let i=0;i<p.count;i++){x.getVertexPosition(i,v).applyMatrix4(x.matrixWorld).sub(pesc);if(v.y>0||v.y<-larg*.7||Math.abs(v.dot(lado))>larg*.35)continue;m=Math.max(m,v.dot(tras))}});
+  return Math.max(.12,Math.min(.55,larg?m/larg:.25))}
  const acha=(o,re)=>{let r;o.traverse(x=>{if(!r&&x.isBone&&re.test(x.name))r=x});return r};
  // forma de repouso: trapézio que alarga para baixo
- const repouso=(x,y,p)=>{const u=x/(C-1)*2-1,v=y/(L-1);return p.copy(pesc).addScaledVector(lado,u*larg*(.42+.4*v)).addScaledVector(tras,larg*(.46+.14*v)-u*u*larg*.12*(1-v)).setY(pesc.y-v*larg*2.1)};
+ const repouso=(x,y,p)=>{const u=x/(C-1)*2-1,v=y/(L-1);return p.copy(pesc).addScaledVector(lado,u*larg*(.42+.4*v)).addScaledVector(tras,larg*(prof+.02+.14*v)-u*u*larg*.12*(1-v)).setY(pesc.y-v*larg*2.1)};
  function montar(){for(let y=0;y<L;y++)for(let x=0;x<C;x++){const k=(y*C+x)*3;repouso(x,y,o).toArray(P,k);o.toArray(A,k)}
   for(let j=0;j<lig.length;j+=3){const a=lig[j]*3,b=lig[j+1]*3;rep[j/3]=Math.hypot(P[a]-P[b],P[a+1]-P[b+1],P[a+2]-P[b+2])}pronta=true}
  // empurra o tecido para fora de uma cápsula (tronco e coxas)
@@ -28,7 +32,7 @@ export function criarCapa(cena){
  // barreira: nenhum ponto passa do plano das costas (tronco e pernas), então o pano não corta o corpo
  const z=p=>p.x*tras.x+p.z*tras.z;
  function costas(){const zp=z(pesc),zq=z(qd),zj=Math.max(zq,jl?z(jl):zq,z(jr)),h=Math.max(.01,pesc.y-qd.y);
-  for(let i=C;i<N;i++){const k=i*3,f=(pesc.y-P[k+1])/h,min=(f<=1?zp+(zq-zp)*Math.max(0,f):zq+(zj-zq)*Math.min(1,f-1))+larg*.42,falta=min-(P[k]*tras.x+P[k+2]*tras.z);
+  for(let i=C;i<N;i++){const k=i*3,f=(pesc.y-P[k+1])/h,min=(f<=1?zp+(zq-zp)*Math.max(0,f):zq+(zj-zq)*Math.min(1,f-1))+larg*(prof+.01),falta=min-(P[k]*tras.x+P[k+2]*tras.z);
    if(falta>0){P[k]+=tras.x*falta;P[k+2]+=tras.z*falta;A[k]+=tras.x*falta;A[k+2]+=tras.z*falta}}}
  function passo_(chao,movel){tempo+=PASSO;
   const vx=(pesc.x-ant.x),vz=(pesc.z-ant.z),vel=Math.min(1,Math.hypot(vx,vz)/PASSO/3);
@@ -42,14 +46,15 @@ export function criarCapa(cena){
   for(let i=C;i<N;i++){const k=i*3+1;if(P[k]<chao)P[k]=chao}costas()}
  return{esconde(){g.visible=false;pronta=false},
   passo(dt,dn){
-   if(dn!==dono){dono=dn;pronta=false;ossos=[/L_UpperArm|arm_upper_L_\d/i,/R_UpperArm|arm_upper_R_\d/i,/neck/i,/hips|pelvis/i,/L_Calf|leg_lower_L/i,/R_Calf|leg_lower_R/i].map(r=>acha(dn,r))}
+   if(dn!==dono){dono=dn;prof=0;pronta=false;ossos=[/L_UpperArm|arm_upper_L_\d/i,/R_UpperArm|arm_upper_R_\d/i,/neck/i,/hips|pelvis/i,/L_Calf|leg_lower_L/i,/R_Calf|leg_lower_R/i].map(r=>acha(dn,r))}
    const[be,bd,pe,qu,ce,cd]=ossos;if(!be||!bd||!qu)return;dn.updateMatrixWorld(true);be.getWorldPosition(eo);bd.getWorldPosition(di);
    lado.subVectors(di,eo);larg=lado.length();lado.y=0;lado.normalize();tras.set(-lado.z,0,lado.x).normalize();
    if(pe)pe.getWorldPosition(pesc);else pesc.addVectors(eo,di).multiplyScalar(.5);qu.getWorldPosition(qd);
    ce?ce.getWorldPosition(jl):jl.copy(qd);cd?cd.getWorldPosition(jr):jr.copy(qd);
    // apareceu agora ou teleportou (renascimento): monta parada, sem chicotada
+   prof||=medir(dn);
    if(!pronta||ant.distanceTo(pesc)>larg*4){montar();ant.copy(pesc);for(let i=0;i<30;i++)passo_(dn.position.y+.02)}
    resto=Math.min(.05,resto+dt);const n=resto/PASSO|0;if(n){const de=ant.clone(),ate=pesc.clone();for(let i=1;i<=n;i++){resto-=PASSO;pesc.lerpVectors(de,ate,i/n);passo_(dn.position.y+.02);ant.copy(pesc)}pesc.copy(ate)}
    else for(let x=0;x<C;x++)repouso(x,0,o).toArray(P,x*3);
    pos.needsUpdate=true;geo.computeVertexNormals();
-   gola.position.copy(pesc);gola.scale.setScalar(larg*.23);g.visible=true}}}
+   gola.position.copy(pesc);gola.scale.setScalar(larg*prof);g.visible=true}}}

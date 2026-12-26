@@ -91,12 +91,14 @@ export function aparece(c){
  for(let y=d;y<=e;y++)for(let q=y*W+a,f=y*W+b;q<=f;q++)if(prof[q]<=perto)return true;
  return false}
 
-const antes=new Float64Array(20).fill(NaN);
+const antes=new Float64Array(20).fill(NaN),posC=new THREE.Vector3(),girC=new THREE.Quaternion(),pos=new THREE.Vector3(),gir=new THREE.Quaternion(),esc=new THREE.Vector3();
 export function visiveis(R,cam,tudo){
- cam.updateMatrixWorld();mat.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);
- // mapa parado: se a câmera não mudou, o corte do quadro anterior continua valendo
- let igual=true;for(let i=0;i<20;i++){const v=i<16?mat.elements[i]:i===16?janela.x:i===17?janela.y:i===18?+!!tudo:cam.aspect;if(!(Math.abs(v-antes[i])<1e-5)){igual=false;antes[i]=v}}
+ cam.updateMatrixWorld();cam.matrixWorld.decompose(pos,gir,esc);
+ // só refaz o corte se a câmera andou 2 cm, girou ~0,2° ou a lente mudou (o balanço da respiração não conta)
+ let igual=pos.distanceToSquared(posC)<4e-4&&Math.abs(gir.dot(girC))>.999998;
+ for(let i=0;i<20;i++){const v=i<16?cam.projectionMatrix.elements[i]:i===16?janela.x:i===17?janela.y:i===18?+!!tudo:cam.aspect;if(!(Math.abs(v-antes[i])<1e-5)){igual=false;antes[i]=v}}
  if(igual)return;
+ posC.copy(pos);girC.copy(gir);mat.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);
  campo.setFromProjectionMatrix(mat,cam.coordinateSystem);
  const h=Math.max(64,Math.min(512,Math.round(LARG/cam.aspect)));if(h!==H){H=h;prof=new Float32Array(W*H);tmp=new Float32Array(W*H)}
  if(!semCorte&&!tudo)paredes(cam);else prof.fill(0);
