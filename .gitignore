@@ -1,0 +1,10 @@
+.gradle/
+build/
+local.properties
+*.jks
+*.keystore
+.idea/
+ATUALIZAR.bat
+atualizar.sh
+tools/test/node_modules/
+tools/test/capturas/

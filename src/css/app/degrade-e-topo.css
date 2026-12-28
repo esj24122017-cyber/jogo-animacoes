@@ -1,0 +1,49 @@
+/* degradê leve (#1a1a1a) no topo, menu lateral e barra de baixo */
+html:root:not([data-theme=light]) body #app#app>.top,html:root:not([data-theme=light]) body #pcs,html:root:not([data-theme=light]) body #app #bar{background:linear-gradient(180deg,#222224,#1a1a1a)!important}
+html:root:not([data-theme=light]) body #app #bar .ib{background:linear-gradient(180deg,#2c2c2f,#1f1f21);border:1px solid #333336;border-radius:12px}
+html body #app #bar .ib:active{transform:scale(.94)}
+/* topo: só o nome do canal e o botão de ligar */
+html body #app#app>.top #on25,html body #app#app>.top #sub{display:none!important}
+#app>.top #hdr{margin-left:auto}
+/* convite compacto */
+.convite .cv-card{gap:8px;padding:10px 12px}
+.convite .cv-card p{margin:0}
+.convite .cv-a{flex-direction:row;align-items:center}
+.convite .cv-b{min-height:36px}
+/* PC: emojis em janela pequena flutuando acima da barra */
+@media (hover:hover) and (min-width:900px){
+ html body #app #epn{position:absolute;left:12px;bottom:72px;z-index:40;width:340px;height:320px!important;border:1px solid #333336;border-radius:14px;background:#1a1a1a;box-shadow:0 12px 32px #0008!important}
+}
+/* rodapé sem faixas: termina na mesma cor, sem camada por baixo */
+html:root:not([data-theme=light]),html:root:not([data-theme=light]) body,html:root:not([data-theme=light]) body #app#app{background:#1a1a1a!important}
+html:root:not([data-theme=light]) body #app#app #bar{background:linear-gradient(180deg,var(--bg),#1a1a1a 70%)!important;border:0!important;box-shadow:none!important;margin:0!important}
+html,body,#app{overflow-x:hidden}
+body.sem-px .pxonly{display:none!important}
+#pgbx{position:fixed;top:0;right:0;bottom:0;z-index:30;display:flex;flex-direction:column;background:#1a1a1a;color:var(--tx)}
+#pgbx header{display:flex;align-items:center;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;background:linear-gradient(180deg,#222224,#1a1a1a);font-weight:700}
+#pgbx header button{margin-left:auto}
+#pgbx .pgl{overflow:auto;padding:16px;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));align-content:start}
+#pgbx p{grid-column:1/-1;margin:0;color:var(--mu);line-height:1.5}
+#pgbx a,#pgbx .pgl>div{display:flex;flex-direction:column;gap:6px;padding:16px;border:1px solid #333336;border-radius:14px;background:#222224;color:inherit;text-decoration:none}
+#pgbx a i{margin-top:auto;font-style:normal;font-weight:700;color:#5b93ff}
+#pgbx small{color:var(--mu);line-height:1.4}
+#app>.top,#app>#cbar{flex:none}
+#app #rep #repn{flex:none;display:grid;place-items:center;margin-left:auto}
+.tagmsg{display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px}
+/* topo liso, sem degradê */
+html:root:not([data-theme=light]) body #app#app>.top{background:#1a1a1a!important}
+/* rodapé: as mensagens somem suave na cor do tema, sem corte seco */
+html body #app#app>#list{min-height:0;padding-bottom:36px!important;-webkit-mask-image:linear-gradient(#000 calc(100% - 36px),transparent);mask-image:linear-gradient(#000 calc(100% - 36px),transparent)}
+html:root:not([data-theme=light]) body #app#app>#bar{background:#1a1a1a!important}
+/* mensagens do Resenha na mesma coluna das outras */
+html body #list#list [data-id]:has(.srv){padding-inline:20px!important}
+html body #list .srv{padding-left:51px}
+html body #list#list .row .bub:has(.srv){max-width:520px!important}
+html body #list .convite{margin:14px 20px 4px;gap:11px}
+html body #list .convite>div{max-width:470px}
+/* barra de call: texto no centro, botão na ponta */
+html body #app#app>#cbar{position:relative;justify-content:center;min-height:40px;padding:8px 92px 8px 12px}
+html body #app#app>#cbar span{flex:0 1 auto}
+html body #app#app>#cbar .stk{margin-left:0}
+html body #app#app>#cbar>b{position:absolute;right:12px;top:50%;transform:translateY(-50%)}
+@media(min-width:600px){html body #app#app>#cbar{padding-left:92px}}

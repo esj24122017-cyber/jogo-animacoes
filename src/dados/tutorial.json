@@ -1,0 +1,7 @@
+[
+{"title":"Seu perfil","sub":"Sua foto e o @ que todos vão ver.","err":"Digite seu @ (2 a 20 letras, números, _ ou .)","fields":[{"k":"avatar","type":"photo"},{"k":"user","type":"text","ph":"seu_arroba","pre":"@","clean":1,"req":1}]},
+{"title":"Seu nick no Minecraft","sub":"Escolha a edição e digite seu nick.","err":"Digite seu nick","fields":[{"k":"edition","type":"choice","options":[{"v":"Bedrock","s":"cube","t":"Bedrock"},{"v":"Java","s":"cup","t":"Java"}]},{"k":"mc","type":"text","ph":"Nick do Minecraft","req":1}]},
+{"title":"Sua tag","sub":"Escolha uma. Ela aparece animada ao lado do seu nome.","err":"Escolha uma tag","fields":[{"k":"tags","type":"tags","max":1,"req":1}]},
+{"title":"Aparência","sub":"Tema e botão de enviar. Dá para mudar depois em Configurações.","fields":[{"type":"settings"}]},
+{"title":"Regras do chat","sub":"Ao entrar você concorda com elas.","fields":[{"type":"info"}]}
+]

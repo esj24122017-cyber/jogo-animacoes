@@ -1,0 +1,155 @@
+name: Gerar APK e app de Windows
+
+on:
+  push:
+    branches: [main, master]
+    paths-ignore: ['pc/**', '**/*.md']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # 1) Carimba ANTES de montar qualquer coisa. O APK, o site e o app de Windows saem com o mesmo carimbo.
+  stamp:
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.commit.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Montar o index.html a partir de src/
+        run: node tools/montar.js
+      - name: Carimbar (chave + assinatura)
+        run: node stamp.js check
+      - name: Gravar o carimbo no repositório (se mudou)
+        id: commit
+        run: |
+          if ! git diff --quiet; then
+            git config user.name "resenha-bot"
+            git config user.email "bot@users.noreply.github.com"
+            git commit -am "Carimba nova chave e assinatura do app [skip ci]"
+            git push
+            GH_TOKEN=${{ github.token }} gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" || true
+          fi
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  apk:
+    needs: stamp
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.stamp.outputs.sha }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Chave de assinatura
+        env:
+          KS_B64: ${{ secrets.KEYSTORE_B64 }}
+          KS_PASS_SECRET: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          KS="$RUNNER_TEMP/resenha.jks"
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$KS"
+            PASS="$KS_PASS_SECRET"
+          else
+            echo "::warning title=APK com chave temporária::Sem os Secrets KEYSTORE_B64 e KEYSTORE_PASSWORD cada build sai com uma chave diferente e o Android NÃO instala a atualização por cima (precisa desinstalar). Veja o README, seção Atualizações."
+            PASS="resenha-temp-pass"
+            keytool -genkeypair -keystore "$KS" -storepass "$PASS" -keypass "$PASS" \
+              -alias resenha -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Resenha"
+          fi
+          echo "KS_FILE=$KS" >> "$GITHUB_ENV"
+          echo "KS_PASS=$PASS" >> "$GITHUB_ENV"
+          echo "KS_ALIAS=resenha" >> "$GITHUB_ENV"
+
+      - name: Compilar
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+        run: gradle :app:assembleRelease --no-daemon
+
+      - name: Preparar APK
+        run: cp app/build/outputs/apk/release/app-release.apk Resenha.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Resenha-apk
+          path: Resenha.apk
+
+  windows:
+    needs: stamp
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.stamp.outputs.sha }}
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: desktop/src-tauri
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Compilar o .exe
+        working-directory: desktop
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: npx --yes @tauri-apps/cli@2 build --no-bundle
+
+      - name: Gerar o instalador
+        working-directory: desktop
+        continue-on-error: true
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: npx --yes @tauri-apps/cli@2 build --bundles nsis
+
+      - name: Reunir arquivos
+        shell: bash
+        run: |
+          mkdir out
+          cp desktop/src-tauri/target/release/resenha.exe out/Resenha-PC.exe
+          cp desktop/src-tauri/target/release/bundle/nsis/*-setup.exe out/Resenha-Setup.exe || echo "sem instalador"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Resenha-windows
+          path: out/*
+
+  release:
+    needs: [stamp, apk, windows]
+    if: ${{ !cancelled() && needs.apk.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Resenha-apk
+          path: arquivos
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: Resenha-windows
+          path: arquivos
+      - name: Publicar link fixo (sem janela de 404)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          ls -la arquivos
+          # Não apaga o release: só troca os arquivos, então os links nunca ficam fora do ar durante o build
+          gh release view latest >/dev/null 2>&1 || gh release create latest --target "${{ needs.stamp.outputs.sha }}" \
+            --title "Resenha (mais recente)" --notes "Build #${{ github.run_number }}"
+          gh release upload latest arquivos/* --clobber
+          gh release edit latest --notes "Build #${{ github.run_number }}"

@@ -1,0 +1,2 @@
+/* foto que não carrega vira a inicial, em vez de ficar quebrada */
+document.addEventListener('error',e=>{const i=e.target;if(i.matches&&i.matches('img.av[data-u]')&&!i.dataset.f){i.dataset.f=1;try{i.src=avUrl(defAv(i.dataset.u))}catch(x){}}},true);

@@ -1,0 +1,4 @@
+{"header":[{"id":"call","icon":"phone","label":"Ligar"},{"id":"prox","icon":"radar","label":"Proximidade"},{"id":"more","icon":"dots","label":"Mais"}],
+"more":[{"id":"profile","icon":"user","label":"Editar perfil"},{"id":"settings","icon":"gear","label":"Configurações"},{"id":"members","icon":"users","label":"Membros"},{"id":"rules","icon":"rules","label":"Regras"}],
+"attach":[{"id":"img","icon":"image","label":"Imagem","accept":"image/*"},{"id":"file","icon":"file","label":"Arquivo","accept":"*/*"},{"id":"mods","icon":"file","label":"Pasta de mods"},{"id":"rp","icon":"image","label":"Resource pack"}],
+"react":["👍","❤️","😂","😮","😢","🔥"]}

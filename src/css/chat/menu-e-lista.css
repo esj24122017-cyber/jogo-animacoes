@@ -1,0 +1,10 @@
+
+.menu{box-shadow:0 2px 10px #0000001f!important}
+#list .row{align-items:flex-start;padding-block:3px}#list .row:not(.grp){margin-top:10px}
+#list .row .bub:not(.emo){flex:0 1 auto;width:fit-content;min-width:180px;max-width:min(560px,calc(100% - 56px));background:var(--sf);border:1px solid var(--bd);border-radius:4px 14px 14px 14px;padding:8px 12px}
+#list .row.grp .bub:not(.emo){border-radius:14px}#list .row .bub img:not(.av):not(.pe){max-width:100%;border-radius:8px}
+#list .dots{left:auto;right:12px}
+#tut .cr{max-width:640px!important;gap:20px;text-align:left}#tut .hd{display:flex;gap:20px;align-items:flex-start}#tut .hc{flex:1;min-width:0;display:flex;flex-direction:column;gap:12px}#tut .hc h2{text-align:left;margin:0}
+#tut .avb{flex:none;margin:0;position:relative;width:112px;height:112px;padding:0}#tut .avb .pv{width:112px;height:112px;border-radius:50%;object-fit:cover}
+#tut .fl{display:flex;flex-direction:column;gap:6px;margin:0}#tut .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}#tut .in{width:100%;box-sizing:border-box}#tut .lk{margin-left:auto;flex:none}
+@media(max-width:520px){#tut .hd{gap:12px}#tut .avb,#tut .avb .pv{width:72px;height:72px}#tut .two{grid-template-columns:1fr}}

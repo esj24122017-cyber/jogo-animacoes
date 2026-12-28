@@ -1,0 +1,18 @@
+
+#sub,#pcv,.hv{display:none!important}.hh svg,#pcs .br svg{width:24px;height:24px}
+.row{position:relative}.row.grp .ft time,.row.grp:hover .ft time,.row.grp:active .ft time{display:none}.row.grp.nm1 .ft time{display:inline}
+.dots{position:absolute;top:0;right:6px;border:0;border-radius:8px;background:var(--sf2);color:var(--tx);width:30px;height:26px;opacity:0;display:none}
+@media(hover:hover){.dots{display:block}.row:hover .dots,.dots:focus{opacity:1}}
+.cn{display:flex;gap:5px;align-items:center}.ct{cursor:pointer}
+#cg.foc{display:flex!important;flex-wrap:wrap;justify-content:center;align-content:flex-start;gap:8px;min-height:0}#cg.foc .ct{width:170px;height:100px}#cg.foc .ct.big{order:-1;width:100%;height:calc(100% - 110px)}#cg.foc .cav{width:48px;height:48px}#cg.foc .big .cav{width:150px;height:150px}#cg.foc .big video{object-fit:contain}
+.au{display:flex;align-items:center;gap:8px;min-width:230px}.au button{border:0;border-radius:99px;min-width:36px;height:36px;background:var(--ac);color:var(--act)}.wv{display:flex;align-items:center;gap:2px;height:30px;flex:1;cursor:pointer}.wv i{width:3px;border-radius:2px;background:currentColor;opacity:.3}.wv i.on{opacity:1}
+.fc{display:flex;gap:10px;align-items:center;color:inherit;text-decoration:none;padding:8px;border:1px solid var(--bd);border-radius:12px}.fc b{display:block;word-break:break-all}.fc span{font-size:11px;border-radius:8px;background:var(--ac);color:var(--act);padding:10px 6px}
+.alb{display:grid;grid-template-columns:1fr 1fr;gap:3px;width:min(300px,64vw)}.alb div{position:relative;aspect-ratio:1;cursor:pointer}.alb img{width:100%;height:100%!important;object-fit:cover;border-radius:8px}.alb em{position:absolute;inset:0;display:grid;place-items:center;background:#0009;color:#fff;font:700 26px sans-serif;border-radius:8px}
+.pg2{position:fixed;inset:0;z-index:60;background:var(--bg);color:var(--tx);overflow:auto;padding:16px}.pg2>div{max-width:640px;margin:auto}.pg2 h2{display:flex;justify-content:space-between}.pg2 h4{margin:22px 0 6px;color:var(--mu)}
+.op{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;padding:14px;margin-bottom:4px;border:0;border-radius:12px;background:var(--sf);color:var(--tx);font:inherit;text-align:left;cursor:pointer}.op small{display:block;color:var(--mu)}.sw{min-width:40px;height:22px;border-radius:99px;background:var(--bd);position:relative}.sw:after{content:'';position:absolute;width:16px;height:16px;top:3px;left:3px;border-radius:50%;background:#fff}.sw.on{background:#3ba55d}.sw.on:after{left:21px}
+.gd{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px}.gd img{width:100%;height:130px;object-fit:cover;border-radius:10px;cursor:pointer}
+#vw{position:fixed;inset:0;z-index:70;background:#000e;display:flex;flex-direction:column}#vw nav{display:flex;gap:6px;justify-content:center;padding:10px}#vw nav>*{border:0;border-radius:8px;background:#333;color:#fff;padding:8px 14px;font:inherit;text-decoration:none}#vw section{flex:1;overflow:auto;display:flex}#vw section img{margin:auto}
+@media(min-width:900px){#list .row{max-width:900px}#bar{padding-inline:16px}}
+
+/* o perfil (#tut) só aparece depois que a tela de entrar/criar conta fecha */
+html body:has(>#login) #tut{display:none!important}

@@ -1,0 +1,11 @@
+
+#sheet{z-index:65!important}
+#bar{background:var(--bg)!important;border-top:0!important}#bar #ced{background:var(--sf2)!important;border-radius:22px}
+.au{max-width:320px}
+#tut .cr{max-width:460px!important;gap:16px}#tut .hd{flex-direction:column;align-items:center;gap:14px}#tut .hc{width:100%}#tut .hc h2{text-align:center}#tut .avb,#tut .avb .pv{width:104px!important;height:104px!important}
+.brand{display:flex;justify-content:center}.brand svg{width:48px;height:48px}
+#tut .two{grid-template-columns:1fr}#tut .in{min-height:46px;height:46px}#tut .in.at{display:flex;align-items:center;gap:4px;padding-block:0}#tut .in.at input{border:0!important;background:none!important;min-height:0;height:100%;flex:1;padding:0;outline:0}
+.head[style*=hidden],.head.off{display:none}
+
+/* camadas: menus e configurações ficam por cima da call e dos botões da câmera */
+.bk{z-index:70!important}.menu{z-index:71!important}#cfg25{z-index:66!important}

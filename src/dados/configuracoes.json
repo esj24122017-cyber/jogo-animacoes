@@ -1,0 +1,1 @@
+[{"k":"theme","lb":"Tema","type":"choice","options":[{"v":"light","s":"sun","t":"Claro"},{"v":"dark","s":"moon","t":"Escuro"}]},{"k":"btn","lb":"Botão de enviar","type":"choice","options":[{"v":"lado","s":"arR","t":"Ao lado"},{"v":"acima","s":"arU","t":"Acima da barra"}]}]

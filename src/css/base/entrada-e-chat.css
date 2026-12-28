@@ -1,0 +1,28 @@
+/* mesmas cores da página de call no app inteiro */
+html:root,html:root[data-theme]{--bg:#1c1c1c;--sf:#252525;--sf2:#2d2d2d;--tx:#f4f4f5;--mu:#9a9aa5;--bd:#2a2a31;--ac:#1f6bff;--act:#fff;color-scheme:dark}
+html:root body,html:root #app{background:linear-gradient(180deg,#242424,#1a1a1a);color:var(--tx)}
+
+
+
+
+
+
+
+
+
+
+
+@keyframes bvin{from{opacity:0;transform:translateX(30px)}}@keyframes bvpop{from{opacity:0;transform:scale(.3) rotate(-15deg)}70%{transform:scale(1.15)}}
+
+#login form{display:flex;flex-direction:column;gap:12px;box-sizing:border-box;width:100%;max-width:380px;height:100%;max-height:640px;min-height:480px;margin:auto;padding:max(24px,env(safe-area-inset-top)) 24px max(24px,env(safe-area-inset-bottom))}
+#login header{margin:auto 0 16px;text-align:center}#login h2{margin:0 0 8px;font-size:30px}#login p{margin:0;color:#9a9aa5}
+#login label{display:flex;flex:none;align-items:center;gap:10px;height:54px;padding:0 16px;border-radius:14px;background:#252525;border:1px solid #333338;color:#9a9aa5}
+#login label[hidden]{display:none}#login label:focus-within{border-color:#1f6bff;color:#1f6bff}
+#login svg{width:20px;height:20px;flex:none}
+#login input{flex:1;min-width:0;border:0;outline:0;background:none;color:#ececec;font:inherit}
+#login button{border:0;background:none;color:#9a9aa5;font:inherit;cursor:pointer;padding:8px}
+#login button:focus-visible{outline:2px solid #1f6bff}#login #lv[aria-pressed=true]{color:#1f6bff}
+#login small{min-height:1.3em;text-align:center;color:#ff9a9a}
+#login footer{display:flex;flex-direction:column;gap:8px;margin-top:auto}
+#login #lb{height:54px;border-radius:14px;background:#1f6bff;color:#fff;font-weight:700}
+#login footer div{display:flex;justify-content:space-between}#login #lm2{color:#7aa7ff}

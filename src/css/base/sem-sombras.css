@@ -1,0 +1,10 @@
+
+:root :is(*,*::before,*::after){box-shadow:none!important;text-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;filter:none!important}
+:root *:not(:where(#call,#call *,#mini,#mini *,#cbar,#cbar *)){animation:none!important;transition:none!important}
+#list .row,#list .row:hover,#list .row:active{background:none!important}
+#list .row .bub,#list .row .bub:not(.emo),#list .row.me .bub{background:none!important;border:0!important;border-radius:0!important;padding:0!important;min-width:0!important;color:var(--tx)!important}
+#list .row .bub::before{display:none!important}
+#list :is(.q,.cmsg,.lp,.fc,.rx b,.dots,.hv,.hv button){background:none!important;border-color:transparent!important}
+#list .q{border-left:2px solid var(--bd)!important}
+.top,#pcs,#rep,#ipv{background:var(--bg)!important}
+#inc{position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:80;display:flex;gap:10px;align-items:center;background:var(--sf);border:1px solid var(--bd);border-radius:14px;padding:10px 12px;width:min(420px,calc(100% - 20px))}#inc div{flex:1;min-width:0}#inc small{display:block;color:var(--mu)}#inc .av{width:40px;height:40px}

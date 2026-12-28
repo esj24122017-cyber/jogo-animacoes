@@ -1,0 +1,23 @@
+name: Carimbar app (manual)
+# O carimbo normal já acontece dentro do apk.yml, antes de montar o APK.
+# Este fluxo só existe para você carimbar na mão: aba Actions -> "Carimbar app (manual)" -> Run workflow.
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  stamp:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node stamp.js
+      - name: Commit se mudou
+        run: |
+          if ! git diff --quiet; then
+            git config user.name "resenha-bot"; git config user.email "bot@users.noreply.github.com"
+            git commit -am "Carimba nova chave e assinatura do app [skip ci]"
+            git push
+          fi

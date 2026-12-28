@@ -1,0 +1,9 @@
+
+#side{width:44px;height:44px;flex:none;background:var(--ac);color:#fff;border-radius:50%;box-shadow:none;transition:transform .16s var(--e,cubic-bezier(.22,.8,.24,1)),background .18s,opacity .18s}
+#side svg{transition:transform .28s cubic-bezier(.34,1.45,.64,1)}
+#side.snd svg{animation:sndIn .3s cubic-bezier(.34,1.45,.64,1)}
+#side:not(.rec):active{transform:scale(.88)}
+#side.snd:active svg{transform:translate(2px,-2px) scale(.94)}
+@keyframes sndIn{from{transform:scale(.4) rotate(-40deg);opacity:0}to{transform:none;opacity:1}}
+#sendtop{height:38px;padding:0 18px 0 20px;border-radius:19px;font-weight:700;font-size:14px;gap:8px;box-shadow:none;transition:transform .15s,opacity .15s}
+#sendtop svg{transition:transform .2s}#sendtop:active{transform:scale(.94)}#sendtop:active svg{transform:translateX(2px)}

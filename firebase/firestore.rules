@@ -1,0 +1,105 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- funções ----------
+    // só entra quem tem conta com e-mail CONFIRMADO
+    function entrou() { return request.auth != null && request.auth.token.email_verified == true; }
+    function meu() { return resource.data.uid == request.auth.uid; }
+    function novoMeu() { return request.resource.data.uid == request.auth.uid; }
+    function arroba(h) { return h.matches('^[a-z0-9_.]{2,20}$'); }
+    // versão mínima do app (v26 = conta com senha). Cliente antigo manda "v" menor, então não consegue gravar.
+    // Para exigir uma versão mais nova no futuro, troque o 26 (e o app-min em src/pagina.html).
+    function versaoOk() { return request.resource.data.get('v', 0) is int && request.resource.data.get('v', 0) >= 26; }
+    function perfilOk() { return request.resource.data.keys().hasOnly(['uid','av','mc','ed','tags','v'])
+      && request.resource.data.get('av','') is string && request.resource.data.get('av','').size() < 60000
+      && request.resource.data.get('mc','') is string && request.resource.data.get('mc','').size() <= 40
+      && request.resource.data.get('ed','') is string && request.resource.data.get('ed','').size() <= 16
+      && request.resource.data.get('tags',[]) is list && request.resource.data.get('tags',[]).size() <= 3
+      && versaoOk(); }
+    // reação (rx) e prévia de link (lp): tipos e tamanhos limitados, ninguém enche o documento de lixo
+    function reacaoOk() { return (!('rx' in request.resource.data) || (request.resource.data.rx is map && request.resource.data.rx.size() <= 40))
+      && (!('lp' in request.resource.data) || (request.resource.data.lp is map && request.resource.data.lp.size() <= 8)); }
+    function msgOk() { return request.resource.data.keys().size() <= 30
+      && request.resource.data.u is string && request.resource.data.u.size() <= 40
+      && request.resource.data.get('x','') is string && request.resource.data.get('x','').size() <= 4000
+      && request.resource.data.t is number
+      && versaoOk(); }
+
+    // ---------- dados privados: só o dono ----------
+    match /data/users/{u}/profile {
+      allow read, delete: if entrou() && request.auth.uid == u;
+      allow create, update: if entrou() && request.auth.uid == u
+        && request.resource.data.keys().hasOnly(['p'])
+        && request.resource.data.p is string && request.resource.data.p.size() < 200000;
+    }
+    match /data/users/{u}/meta {
+      allow read, delete: if entrou() && request.auth.uid == u;
+      allow create, update: if entrou() && request.auth.uid == u
+        && request.resource.data.keys().hasOnly(['pid','g','sv','prefs','at'])
+        && request.resource.data.get('prefs','') is string && request.resource.data.get('prefs','').size() < 20000;
+    }
+
+    // ---------- @ e nome: só o dono muda ou apaga ----------
+    match /users/{h} {
+      allow read: if entrou();
+      allow create: if entrou() && arroba(h) && novoMeu() && perfilOk();
+      allow update: if entrou() && meu() && novoMeu() && perfilOk();
+      allow delete: if entrou() && meu();
+    }
+    match /names/{n} {
+      allow get: if entrou();
+      allow create: if entrou() && n.size() <= 40 && novoMeu() && request.resource.data.keys().hasOnly(['uid','user','t']);
+      allow update: if entrou() && meu() && novoMeu() && request.resource.data.keys().hasOnly(['uid','user','t']);
+      allow delete: if entrou() && meu();
+    }
+
+    // ---------- chat salvo (só com "salvarChat": true) ----------
+    // ninguém assina com o @ de outra pessoa; mensagem tem tamanho limitado e exige app v18+
+    match /chat/{id} {
+      allow read: if entrou();
+      allow create: if entrou() && msgOk()
+        && get(/databases/$(database)/documents/users/$(request.resource.data.u)).data.uid == request.auth.uid;
+      allow update: if entrou() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rx','lp']) && reacaoOk()
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['lp'])
+          || get(/databases/$(database)/documents/users/$(resource.data.u)).data.uid == request.auth.uid);
+    }
+
+    // ---------- banimentos ----------
+    // TROQUE pelo UID da SUA conta (Firebase > Authentication > Usuários > coluna "UID do usuário").
+    // Enquanto estiver o texto abaixo, ninguém consegue banir (é o jeito seguro).
+    match /bans/{id} {
+      allow read: if entrou();
+      allow write: if entrou() && request.auth.uid == 'COLE_AQUI_O_UID_DO_ADMIN';
+    }
+
+    // ---------- online agora (landing) ----------
+    // batimento anônimo: id aleatório + só o número "t". Leitura pública só serve para contar.
+    match /presenca/{p} {
+      allow read: if true;
+      allow create, update: if entrou() && p.size() <= 24
+        && request.resource.data.keys().hasOnly(['t']) && request.resource.data.t is number;
+    }
+
+    // ---------- conta sincronizada: só o dono ----------
+    match /contas/{u} {
+      allow read: if request.auth != null && request.auth.uid == u;
+      allow write: if request.auth != null && request.auth.uid == u
+        && request.resource.data.keys().hasOnly(['d','t'])
+        && request.resource.data.d is string && request.resource.data.d.size() < 900000;
+    }
+
+    // ---------- denúncias: quem tem conta cria; só o dono lê pelo console ----------
+    match /denuncias/{d} {
+      allow create: if request.auth != null && request.resource.data.keys().hasOnly(['uid','alvo','texto','t'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.alvo is string && request.resource.data.alvo.size() <= 40
+        && request.resource.data.texto is string && request.resource.data.texto.size() <= 500;
+    }
+
+    // ---------- todo o resto: negado ----------
+    match /{outro=**} {
+      allow read, write: if false;
+    }
+  }
+}

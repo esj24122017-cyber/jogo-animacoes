@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'; worker-src 'self' blob:; script-src 'self' 'wasm-unsafe-eval' 'unsafe-inline' blob: https://www.gstatic.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<script><!--#inclui js/inicio/anti-embutir.js--></script>
+<title>Resenha</title>
+<meta name="claude:search" content="Resenha: chat em tempo real no estilo Discord para jogadores de Minecraft: canal Geral, presença online, calls de voz normal e por proximidade (MineHost), áudio, imagens e arquivos. Uma tag pixelada por usuário feita a partir dos emojis do aparelho e seletor com todos os emojis. Login opcional com usuário e senha para sincronizar entre aparelhos.">
+<meta name="app-version" content="33">
+<meta name="app-min" content="26">
+<meta name="app-force" content="29">
+<meta name="app-key" content="ecf253e14b6417bc91655283">
+<meta name="app-hash" content="170760e52636f1c4da7b702c117312b3982a73046e8629f14a5dc565e01ee071">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<script><!--#inclui js/inicio/vigia-de-abertura.js--></script>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icone-180.png">
+<meta name="theme-color" content="#1f6bff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Resenha">
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48cmVjdCB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgcng9IjIyIiBmaWxsPSIjMWY2YmZmIi8+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTQgMTQpIHNjYWxlKDMuMDQpIiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMi4yIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxyZWN0IHg9IjkiIHk9IjIuNSIgd2lkdGg9IjYiIGhlaWdodD0iMTIiIHJ4PSIzIiBmaWxsPSIjZmZmIi8+PHBhdGggZD0iTTUgMTFhNyA3IDAgMCAwIDE0IDBNMTIgMTh2My41TTguNSAyMS41aDciLz48L2c+PC9zdmc+">
+<!-- ARQUIVO GERADO por tools/montar.js a partir de src/. NÃO edite à mão: a próxima montagem apaga a edição. Para achar o trecho certo: node tools/achar.js "texto" -->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<style><!--#inclui css/base/base.css--></style><script><!--#inclui js/inicio/logo-e-bloqueios.js--></script>
+<style id="mojang-css"><!--#inclui css/base/fonte-mojang.css--></style>
+<style><!--#inclui css/base/tela-sistema.css--></style>
+<style id="sendbtn"><!--#inclui css/chat/botao-enviar.css--></style>
+</head>
+<body>
+<!-- @@CFG -->
+<script type="application/json" id="cfg-icons"><!--#inclui dados/icones.json--></script>
+<script type="application/json" id="cfg-menus"><!--#inclui dados/menus.json--></script>
+<script type="application/json" id="cfg-tutorial"><!--#inclui dados/tutorial.json--></script>
+<script type="application/json" id="cfg-settings"><!--#inclui dados/configuracoes.json--></script>
+<script type="application/json" id="cfg-logo"><!--#inclui dados/logo-pixel.json--></script>
+<script type="application/json" id="cfg-ui"><!--#inclui dados/emojis.json--></script>
+
+<script type="application/json" id="cfg-rede"><!--#inclui dados/rede.json--></script>
+<script type="application/json" id="cfg-nuvem"><!--#inclui dados/nuvem.json--></script>
+
+<!-- @@HTML -->
+<div id="splash"><canvas id="logo" width="8" height="8" hidden></canvas><div style="display:flex;gap:12px;align-items:center"><svg width="44" height="44"></svg><b>Resenha</b></div></div>
+<div id="tut" hidden></div><div id="call" hidden></div><div id="sheet" hidden></div>
+<div id="blk" hidden><h2>Acesso bloqueado</h2><p class="mu" id="blkx"></p><button class="btn" onclick="location.reload()">Tentar de novo</button></div>
+<div id="app" hidden>
+  <div class="top"><span class="hh" id="hh"></span><h1><span id="gn"></span><small id="sub"></small></h1><span id="hdr"></span></div>
+  <div id="list"></div><div id="typ"></div>
+  <div id="rep" hidden><span id="repx"></span><button class="ib" id="repn" style="width:32px;height:32px"></button></div>
+  <div class="tw"><button class="pill" id="sendtop" hidden></button></div>
+  <div id="bar"><button class="ib" id="plus"></button><button class="ib" id="emo"></button><textarea id="inp" rows="1" placeholder="Mensagem em #Geral"></textarea><button class="ib" id="side"></button></div>
+</div>
+<input type="file" id="fi" hidden>
+
+<script><!--#inclui js/inicio/protecao.js--></script>
+<script><!--#inclui js/inicio/conexao-local.js--></script>
+<script type="text/plain" class="app"><!--#inclui js/nucleo/1-voz-log-proximidade.js--><!--#inclui js/nucleo/2-sala-salvar-menus.js--><!--#inclui js/nucleo/3-tags-regras-chat.js--><!--#inclui js/nucleo/4-rede-p2p.js--><!--#inclui js/nucleo/5-midia-e-ligacao.js--><!--#inclui js/nucleo/6-teste-tutorial-inicio.js--><!--#inclui js/nucleo/7-emojis-e-criacao-de-perfil.js--><!--#inclui js/nucleo/8-tags-e-pack-de-emojis.js--><!--#inclui js/nucleo/9-preview-e-campo-de-emoji.js--></script>
+<style><!--#inclui css/base/ajustes-visuais.css--></style>
+<script type="text/plain" class="app"><!--#inclui js/chat/midia-e-filtro.js--></script>
+<script type="text/plain" class="app"><!--#inclui js/conta/identidade-pc.js--></script>
+<style><!--#inclui css/tutorial/layout.css--></style>
+<script type="text/plain" class="app"><!--#inclui js/conta/chaves.js--></script>
+<script type="text/plain" class="app"><!--#inclui js/chat/sugestoes.js--></script>
+<style><!--#inclui css/chat/menu-e-lista.css--></style>
+<script type="text/plain" class="app"><!--#inclui js/chat/toque-longo.js--></script>
+<style><!--#inclui css/chat/barra-e-folha.css--></style>
+<script type="text/plain" class="app"><!--#inclui js/sons/sons-do-app.js--></script>
+<style><!--#inclui css/base/sem-sombras.css--></style>
+<script type="text/plain" class="app"><!--#inclui js/sons/sons-personalizados.js--></script>
+<script type="text/plain" class="app"><!--#inclui js/conta/admin.js--></script>
+<script type="text/plain" class="app"><!--#inclui js/conta/conta-reservada.js--></script>
+<style><!--#inclui css/admin/painel-admin.css--></style>
+<script type="text/plain" class="app"><!--#inclui js/call/silenciar.js--></script>
+<script type="text/plain" class="app"><!--#inclui js/chat/tags.js--></script>
+
+<script><!--#inclui js/inicio/endereco-assets.js--></script>
+<script type="text/plain" class="app"><!--#inclui js/servidor/aviso-e-proximidade.js--></script>
+<script type="text/plain" class="app"><!--#inclui js/app/limpeza-auto.js--></script>
+<script type="text/plain" class="app"><!--#inclui js/chat/mods.js--></script>
+<script type="text/plain" class="app"><!--#inclui js/call/radar-proximidade.js--></script>
+<script type="text/plain" class="app"><!--#inclui js/call/adapta.js--></script>
+<script type="text/plain" class="app"><!--#inclui js/call/camera.js--></script>
+<script type="text/plain" class="app"><!--#inclui js/call/barra-de-call.js--></script>
+<script type="text/plain" class="app"><!--#inclui js/chat/responder-e-digitacao.js--></script>
+<script type="text/plain" class="app"><!--#inclui js/chat/agrupar-mensagens.js--></script>
+<script type="text/plain" class="app"><!--#inclui js/chat/limpeza-24h.js--></script>
+<script type="text/plain" class="app"><!--#inclui js/servidor/conectar.js--></script>
+<script><!--#inclui js/inicio/carregador-de-assets.js--></script>
+<script type="text/plain" class="app"><!--#inclui js/servidor/microfone-jogo.js--></script>
+<script type="text/plain" class="app"><!--#inclui js/servidor/chat-do-jogo.js--></script>
+<script type="text/plain" class="app"><!--#inclui js/servidor/parear.js--></script>
+
+<script type="text/plain" class="app"><!--#inclui js/chat/tags-precarga.js--></script>
+<style><!--#inclui css/app/convite.css--></style>
+<script type="text/plain" class="app"><!--#inclui js/app/convite.js--></script>
+<script><!--#inclui js/inicio/android.js--></script>
+<style><!--#inclui css/base/abertura.css--></style>
+<script type="text/plain" class="app"><!--#inclui js/app/integridade.js--></script>
+<script type="text/plain" class="app"><!--#inclui js/conta/conta-e-online.js--></script>
+<script type="text/plain" class="app"><!--#inclui js/conta/entrada-sem-login.js--></script>
+<style><!--#inclui css/base/toque-e-botoes.css--></style>
+<script type="text/plain" class="app"><!--#inclui js/call/ligacao-e-configuracoes.js--></script>
+<script type="text/plain" class="app"><!--#inclui js/conta/apagar-conta.js--></script>
+<script type="text/plain" class="app"><!--#inclui js/chat/atualizar-linhas.js--></script>
+<script type="text/plain" class="app"><!--#inclui js/conta/nuvem.js--></script>
+<script type="text/plain" class="app"><!--#inclui js/app/boas-vindas.js--></script>
+<script type="text/plain" class="app"><!--#inclui js/chat/denunciar-bloquear.js--></script>
+<script type="text/plain" class="app"><!--#inclui js/chat/escrever.js--></script>
+<style><!--#inclui css/base/entrada-e-chat.css--></style>
+<style><!--#inclui css/perfil/entrada-e-perfil.css--></style>
+<script type="text/plain" class="app"><!--#inclui js/conta/diamante-e-perfil.js--></script>
+<style id="css27"><!--#inclui css/call/palco.css--></style>
+<style id="css29"><!--#inclui css/call/acabamento.css--></style>
+<script type="text/plain" class="app"><!--#inclui js/call/filtros.js--></script>
+<script type="text/plain" class="app"><!--#inclui js/call/qualidade.js--></script>
+<script type="text/plain" class="app"><!--#inclui js/call/nitido.js--></script>
+<script type="text/plain" class="app"><!--#inclui js/call/jogo.js--></script>
+<script type="text/plain" class="app"><!--#inclui js/call/dama.js--></script>
+<script type="text/plain" class="app"><!--#inclui js/call/jogos2.js--></script>
+<script type="text/plain" class="app"><!--#inclui js/call/chamada.js--></script>
+<script type="text/plain" class="app"><!--#inclui js/call/privada.js--></script>
+<style id="call-verde"><!--#inclui css/call/verde.css--></style>
+<style id="v5"><!--#inclui css/perfil/ajustes-perfil.css--></style>
+<script><!--#inclui js/chat/foto-quebrada.js--></script>
+<style id="tema-call"><!--#inclui css/base/tema.css--></style>
+<style id="fx"><!--#inclui css/base/efeitos.css--><!--#inclui css/app/degrade-e-topo.css--></style>
+<script type="text/plain" class="app"><!--#inclui js/chat/efeitos.js--></script>
+
+</body></html>

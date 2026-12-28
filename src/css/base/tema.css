@@ -1,0 +1,51 @@
+
+html:root,html:root[data-theme]{color-scheme:dark;--bg:#1a1a1a;--sf:#252525;--sf2:#2d2d2d;--tx:#ececec;--mu:#9a9aa5;--bd:#333338;--ac:#1f6bff;--act:#fff;--ok:#3ba55d}
+#call button{touch-action:manipulation}
+body #call .main25 .cb .cbtn,body #call .main25 .cb:hover .cbtn{transition:width .35s cubic-bezier(.33,1,.68,1),transform .15s ease,filter .2s ease,background-color .25s ease,border-color .25s ease}
+body #call .main25 .cb .cbtn:active{transform:scale(.9)}
+#call button.on{animation:bpop .3s}
+@keyframes bpop{50%{transform:scale(1.15)}}
+.sons{display:flex!important;flex-direction:column;gap:6px;overflow:auto}
+.sons input{padding:9px;border-radius:10px;border:1px solid var(--bd);background:var(--sf2);color:var(--tx);font:inherit}
+.sons .l{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px}
+.sons .l div{display:flex;background:var(--sf2);border-radius:10px;overflow:hidden}
+.sons .l button,.snd{border:0;background:none;color:inherit;font:inherit;cursor:pointer;padding:8px}
+.sons .l button:first-child{flex:1;text-align:left;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.snd{background:#1f6bff;color:#fff;border-radius:12px}
+#call .stage25.pong>:not(.pg){display:none!important}
+#call .stage25 .pg{display:none}
+#call .stage25.pong .pg{display:block;position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#call .stage25.pong{position:relative;min-height:220px}
+#call .main25>#cg.so{display:none!important}
+#sbt{position:absolute;right:8px;bottom:8px;z-index:3;display:none;border:0;border-radius:12px;background:#1f6bff;color:#fff;padding:8px 12px}
+#call .stage25.pong #sbt{display:block!important}
+#sbp{position:absolute;inset:8px 8px 52px;z-index:3;background:#252525;border-radius:14px;padding:8px}
+#sbp[hidden]{display:none!important}
+
+/* painel único: emojis e sons */
+#epn{height:min(380px,52vh)!important}#epn [hidden]{display:none!important}#epn>.sons{flex:1;min-height:0}
+#epn .esw{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--sf2);border-radius:12px;padding:4px;flex:none}
+#epn .esw button{border:0;border-radius:9px;padding:8px;background:none;color:var(--mu);font:inherit;font-weight:700;cursor:pointer}
+#epn .esw button.on{background:var(--ac);color:var(--act)}
+.sons .l{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.sons .l div{min-height:40px;flex:none}
+.sons .rx{border:0;background:none;color:var(--mu);font:inherit;font-size:12px;padding:6px;cursor:pointer}
+
+/* configurações sobre a tela: menu 30% + opções 70% */
+#cfg25{background:#0009!important;padding:max(12px,5vh) max(8px,calc((100% - 940px)/2))}
+#cfg25 nav{width:30%!important;background:var(--side);border-radius:16px 0 0 16px;padding:12px 8px;gap:2px}
+#cfg25 main{display:block!important;flex:1;margin:0;border:0;border-radius:0 16px 16px 0;padding:16px clamp(12px,3vw,32px) 28px}
+#cfg25 h1{font-size:22px;margin:0 0 14px}#cfg25 h3{font-size:16px}
+#cfg25 .bk25{float:right;margin:0;padding:6px 11px}#cfg25 nav{display:flex!important}
+@media(max-width:560px){#cfg25{padding:calc(8px + env(safe-area-inset-top)) 6px 8px}#cfg25 .it{flex-direction:column;gap:4px;padding:10px 2px;font-size:11px;text-align:center}}
+/* cadastro */
+.cr.cad{max-width:440px!important;margin:auto}.cr.cad [hidden]{display:none!important}
+.cadbar{display:flex;gap:6px;margin:12px 0}.cadbar i{flex:1;height:5px;border-radius:3px;background:var(--bd)}.cadbar i.on{background:var(--ac)}
+.cadnav{display:flex;gap:8px;width:100%}.cadnav .btn{flex:1;min-height:46px;justify-content:center}
+
+/* barra da call: botões fixos (não crescem nem fogem do dedo) e sempre por cima */
+body #call .main25 .cb{position:relative;z-index:6;gap:10px}
+body #call #pcv{pointer-events:none}
+body #call .main25 .cb .cbtn,body #call .main25 .cb:hover .cbtn,body #call .main25 .cb .cbtn:not(#hg):hover{width:52px!important;height:52px;flex:none;transform:none!important;touch-action:manipulation;transition:background-color .15s,filter .15s!important}
+body #call .main25 .cb #hg,body #call .main25 .cb:has(.cbtn:not(#hg):hover) #hg,body #call .main25 .cb #hg:hover{width:76px!important}
+body #call .main25 .cb .cbtn:active{filter:brightness(1.35)}
+@media(max-width:380px){body #call .main25 .cb{gap:6px}body #call .main25 .cb .cbtn:not(#hg){width:46px!important;height:46px}}

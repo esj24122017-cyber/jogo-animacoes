@@ -1,0 +1,53 @@
+plugins { id 'com.android.application' }
+
+def vcode = (System.getenv('VERSION_CODE') ?: '1').toInteger()
+def temChave = System.getenv('KS_FILE') != null
+
+android {
+    namespace 'app.resenha'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'app.resenha'
+        minSdk 29
+        targetSdk 34
+        versionCode vcode
+        versionName "1.0.${vcode}"
+    }
+
+    signingConfigs {
+        release {
+            if (temChave) {
+                storeFile file(System.getenv('KS_FILE'))
+                storePassword System.getenv('KS_PASS')
+                keyAlias System.getenv('KS_ALIAS') ?: 'resenha'
+                keyPassword System.getenv('KS_PASS')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            signingConfig temChave ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    // O APK embute só docs/app (o app web)
+    sourceSets { main { assets.srcDirs = ["$buildDir/web"] } }
+    androidResources { noCompress 'zip' }
+    lint { abortOnError false; checkReleaseBuilds false }
+}
+
+tasks.register('copiarWeb', Copy) {
+    from('../docs/app') { into 'app' }
+    into "$buildDir/web"
+}
+tasks.matching { it.name == 'preBuild' }.configureEach { dependsOn 'copiarWeb' }

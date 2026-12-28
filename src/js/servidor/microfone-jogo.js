@@ -1,0 +1,41 @@
+/* @@JS_MIC_JOGO: botão de microfone do jogo (plugin Ecoa) + proximidade só com servidor ligado */
+(()=>{const st=document.createElement('style');st.textContent='body:not(.srv-on) .pxonly{display:none!important}';document.head.append(st);
+const sync=()=>document.body.classList.toggle('srv-on',!!(window.SRVST&&SRVST.on));setInterval(sync,1000);sync();
+const _ih=setInterval(()=>{if(typeof hubRows!='function')return;clearInterval(_ih);const h=hubRows;hubRows=function(){return h().filter(r=>r.m!='p'||(window.SRVST&&SRVST.on))}},150);/* o app carrega depois deste trecho: espera existir (antes dava erro e o recurso nunca ligava) */
+let byGame=0;const nn=x=>String(x||'').toLowerCase().replace(/^\./,'');
+const SI=['<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4zM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/></svg>','<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4zM22 9l-6 6M16 9l6 6"/></svg>'];
+let off=0,offGame=0;const som=()=>{if(AC&&AC._pxOut)AC._pxOut.gain.value=off?0:1;const b=$('#su');if(b){b.classList.toggle('on',!!off);b.innerHTML=SI[off];b.title=off?'Ouvir os jogadores':'Desligar o som dos jogadores'}};
+setInterval(()=>{const mu=$('#mu');if(!INCALL){off=offGame=0;if(AC&&AC._pxOut)AC._pxOut.gain.value=1;return}if(CM!='p'||!mu||$('#su'))return;const b=document.createElement('button');b.className='cbtn';b.id='su';b.onclick=()=>{off^=1;offGame=0;som()};mu.after(b);som()},500);
+let gmN=0;const _ip=setInterval(()=>{if(typeof proxTick!='function')return;clearInterval(_ip);const pt=proxTick;proxTick=function(){pt();try{if(!INCALL||CM!='p'||!PX||!PX.mute)return;const d=(PX.deaf||[]).some(x=>nn(x)==nn(S.p.mc||PN));if(d&&!off){off=offGame=1;som();window.__play&&__play('mute')}else if(!d&&off&&offGame){off=offGame=0;som();window.__play&&__play('unmute')}const me=nn(S.p.mc||PN),g=PX.mute.some(x=>nn(x)==me),b=$('#mu');if(!b)return;
+gmN=g?(gmN||0)+1:0;const gConf=g&&gmN>=3; /* só silencia se o jogo mandar 3 leituras seguidas (~0,5 s): some o silêncio fantasma */
+if(gConf&&!MUTED&&!byGame){byGame=1;b.click();toast('Microfone silenciado pelo jogo')}
+else if(!g&&byGame){byGame=0;if(MUTED){b.click();toast('Microfone ligado pelo jogo')}}
+else if(MUTED&&byGame&&!g){byGame=0}}catch(e){}}},150)})();
+/* cartão do mod no Geral: separado do balão de mensagem. Só vale se tiver a assinatura do servidor. */
+(()=>{const ICO="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAABc0lEQVR4nO2aIU7FQBRFfwkW9zGtQ+NJcCgElg2wAjaARLEWFMnXOFbABhBVyL+Aov9rMi+TN+U0ffe4pu3Mzc19rzNtu77vp11izmgBNDKAFkBz7l0wjmNogmEYQvd780fHT58AGUALoOnsOsDWXOsaXltPSJ8AGUALoOmmaTrpAV4NXb7eFc//vnwWz6+tx6RPgAygBdC4ewFb8/urffkGc73XEyy1z3l7XNsT0idABtACaGY9oLrmDbPrnXWDxavp1qRPgAygBdC464Cbt4/QBIfH29D9S5M+ATKAFkDj9gDL93g8Ob4eLpqJIUifABlAC6Cp7gFezdsesXbSJ0AG0AJoZj3AvsM7mP38w/tXccCf5/vieLunsqCl9/+W9AmQAbQAGn0bDM2+AWQALYBG/whFxGwBGUALoJn1AIv+Fd44MoAWQOP2gCit1wGtSZ8AGUALoKn+LuDx3+/0oqRPgAygBdAsvg5YO+kTIANoATR/Zd1rE/9b+aEAAAAASUVORK5CYII=",st=document.createElement('style');
+st.textContent='.modc{box-sizing:border-box;margin:4px 0 2px;width:100%;max-width:380px;background:var(--sf);border:1px solid var(--bd);border-radius:16px;padding:14px;display:grid;grid-template-columns:44px 1fr;gap:12px;text-align:left;flex:none}.modc img{width:44px;height:44px;image-rendering:pixelated;border-radius:10px}.modc b{font-size:15px}.modc small{display:block;color:var(--mu);font-size:13px;line-height:1.4}.modc footer{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;border-top:1px solid var(--bd);padding-top:12px}.modc footer small{font-size:12px}.modc .btn{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;margin:0 0 0 auto;width:auto;min-height:36px;padding:8px 16px;border-radius:10px;font-size:13px;text-align:center;text-decoration:none;cursor:pointer}';document.head.append(st);
+const bytes=s=>Uint8Array.from(atob(String(s).replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+const q=new URLSearchParams(location.search),HX=!!(q.get('prox')&&q.get('k')),MC={},MS={},CH=40000;
+const mid=m=>String(m.mod&&m.mod.id||'').replace(/[^\w-]/g,'').slice(0,40);
+async function ok(m,src){try{const k=await crypto.subtle.importKey('raw',bytes(localStorage.getItem('mc_pk')),{name:'ECDSA',namedCurve:'P-256'},false,['verify']);return await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},k,bytes(m.mod.sg),new TextEncoder().encode('MOD|'+m.fn+'|'+src))}catch(e){return false}}
+/* no app do celular o <a download> com data: não faz nada: entrega pela ponte nativa (Downloads/Resenha) */
+const salvarSrc=(fn,src)=>{const mm=/^data:([^;,]*);base64,([\s\S]*)$/.exec(src);if(window.ResenhaApp&&ResenhaApp.salvar&&mm){ResenhaApp.salvar(fn,mm[1]||'application/octet-stream',mm[2]);return}const a=document.createElement('a');a.href=src;a.download=fn;document.body.append(a);a.click();a.remove()};
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[download]');if(!a||!window.ResenhaApp||!ResenhaApp.salvar)return;const mm=/^data:([^;,]*);base64,([\s\S]*)$/.exec(a.getAttribute('href')||'');if(!mm)return;e.preventDefault();e.stopPropagation();try{ResenhaApp.salvar(a.download||'arquivo',mm[1]||'application/octet-stream',mm[2])}catch(x){}},true);
+/* pede o arquivo ao host: ele manda em pedaços pela sala (a mensagem do chat não carrega mais o .jar, então entra no histórico e chega a quem entrou depois) */
+const pedir=m=>new Promise(res=>{const id=mid(m);if(MS[id])return res(MS[id]);const c=MC[id]||(MC[id]={});if(c.src)return res(c.src);if(c.res){c.res.push(res);return}
+ c.res=[res];c.parts=[];c.n=0;c.got=0;const fim=s=>{clearTimeout(c.tm);const r=c.res||[];c.res=null;if(s)c.src=s;r.forEach(f=>f(s||''))};c.fim=fim;c.tm=setTimeout(()=>fim(''),30000);
+ try{RM.emit('modreq',{id})}catch(e){fim('')}});
+const reg=()=>{RM.on('modc',e=>{const d=e&&e.data;if(!d||typeof d.id!='string'||typeof d.d!='string'||d.d.length>CH+100)return;const c=MC[d.id];if(!c||!c.res||!(d.n>0&&d.n<=600)||!(d.i>=0&&d.i<d.n))return;
+ if(c.n!==d.n){c.n=d.n;c.parts=[];c.got=0}if(c.parts[d.i]==null){c.parts[d.i]=d.d;c.got++}if(c.got==c.n)c.fim(c.parts.join(''))});
+ RM.on('modreq',e=>{const id=String(e&&e.data&&e.data.id||''),s=MS[id];if(!HX||!s)return;const n=Date.now();if(n-(MS['t'+id]||0)<5000)return;MS['t'+id]=n;const k=Math.ceil(s.length/CH);for(let i=0;i<k;i++)RM.emit('modc',{id,i,n:k,d:s.slice(i*CH,(i+1)*CH)})})};
+const iv=setInterval(()=>{if(RM&&RM.on){clearInterval(iv);reg()}},500);
+const el3=el;el=(m,p)=>{if(!(m.type=='file'&&m.mod&&typeof m.mod=='object'))return el3(m,p);const d=document.createElement('div'),x=m.mod,id=mid(m);d.className='modc';d.dataset.id=m.id;
+if(typeof m.src=='string'&&m.src.startsWith('data:')&&id&&!MC[id])MC[id]={src:m.src};
+d.innerHTML=`<img src="${ICO}" alt=""><div><b>${esc(x.n||'Mod')} · mod de voz</b><small>${esc(x.d||'')}</small></div><footer><small>Minecraft ${esc(x.mc||'')} · Fabric + Fabric API · ${esc(m.sz||'')}</small><a class="btn pr" role="button">Baixar mod</a></footer>`;
+const a=d.querySelector('a');a.onclick=async ev=>{ev.preventDefault();if(a.dataset.b)return;a.dataset.b=1;
+ try{a.textContent='Pedindo ao servidor…';const src=await pedir(m);if(!src){a.textContent='Servidor não respondeu. Tentar de novo';return}
+  a.textContent='Verificando…';if(!await ok(m,src)){a.textContent='Não verificado: não baixe';return}
+  salvarSrc(m.fn,src);a.textContent='Baixar mod de novo'}catch(e){a.textContent='Erro. Tentar de novo'}finally{delete a.dataset.b}};d.removeAttribute('data-id');return window.srvRow(m,d)};
+if(HX)setInterval(async()=>{try{if(!S.p||!(window.SRVST&&SRVST.on))return;
+const j=await(await LNA.fetch('http://127.0.0.1:'+q.get('prox')+'/api/mod?k='+encodeURIComponent(q.get('k')),{cache:'no-store'})).json();
+if(!j.src||!j.id)return;MS[j.id]=j.src;if(S.m.some(m=>m.mod&&m.mod.id==j.id))return;send({type:'file',fn:j.fn,sz:j.sz,mod:{n:j.n,d:j.d,mc:j.mc,id:j.id,sg:j.sg}})}catch(e){}},8000)})();
